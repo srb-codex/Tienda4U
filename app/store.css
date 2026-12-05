@@ -157,7 +157,12 @@ dialog::backdrop { background: #050d2be0; }
 .detail-body { padding: .85rem; }
 .detail-body h2 { font: 900 clamp(2rem, 6vw, 3.25rem)/1 var(--display); overflow-wrap: anywhere; }
 .offer-type { color: var(--focus); font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .65rem; margin: .85rem 0 0; }
+dl { margin: .8rem 0 0; }
+.detail-price dd { display: inline-flex; align-items: center; gap: .3rem; font-size: 1.15rem; }
+.price-coin { width: 1.1em; height: 1.1em; object-fit: contain; }
+.detail-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; padding-top: .65rem; border-top: 1px solid var(--stroke); }
+.detail-dates div:last-child { text-align: right; }
+.detail-dates dd { font-size: clamp(.8rem, 3.5vw, .95rem); }
 dl div { display: grid; gap: .2rem; }
 dt { color: var(--muted); font-size: .8rem; }
 dd { margin: 0; font-weight: 650; }

@@ -9,6 +9,7 @@ const doubleAgentIds = new Set([
 ]);
 
 const verifiedMedia = new Map([
+  ['fn:item:Character_FrigidPoppet', { youtubeId: 'Mziqni7zM8M', youtubeAuthor: 'Dr Cacahuette' }],
   ['fn:item:EID_DailyDose', { youtubeId: '-_kVDqap08I' }],
   ['fn:item:EID_NewMoon', { youtubeId: 'Ec5l7UUHlzQ' }],
   ['fn:item:EID_PeonyPizza', { youtubeId: 'dvOvdX2TTqg' }],
@@ -40,7 +41,8 @@ export async function lookupCatalogMedia(offer, signal) {
   const videos = data.media?.source === 'itemshop' ? Object.values(data.media.video ?? {}) : [];
   const videoUrls = [id, id + '_f', id + '_m'].map(folder => `${mediaOrigin}/media/video/${folder}/`);
   const files = videos.filter(url => typeof url === 'string' && /\/turntable-\d+x\d+\.(webm|mp4)$/.test(url));
-  const videoSources = files.filter(url => videoUrls.some(prefix => url.startsWith(prefix)
+  // FN Api currently points this outfit at the identical clip for Icepick Snow Pack.
+  const videoSources = id === 'character_frigidpoppet' ? [] : files.filter(url => videoUrls.some(prefix => url.startsWith(prefix)
     && !url.slice(prefix.length).includes('/')));
   const bundleVideoSources = doubleAgentIds.has(id)
     ? files.filter(url => url === `${mediaOrigin}/media/video/b_duallegends/turntable-1260x1260.mp4`
@@ -105,31 +107,32 @@ function showModel(preview, offer, { modelUrl, animationName }) {
   }, showError);
 }
 
-function showVideo(preview, offer, youtubeId) {
+function showVideo(preview, offer, { youtubeId, youtubeAuthor }) {
+  const playLabel = youtubeAuthor ? 'Reproducir vídeo del traje' : 'Reproducir vídeo oficial';
   const controls = document.createElement('div');
   controls.className = 'preview-controls';
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'button';
-  button.textContent = 'Reproducir vídeo oficial';
+  button.textContent = playLabel;
   const link = document.createElement('a');
   link.href = `https://www.youtube.com/watch?v=${youtubeId}`;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  link.textContent = 'Ver en YouTube';
+  link.textContent = youtubeAuthor ? `Vídeo de ${youtubeAuthor} en YouTube` : 'Ver en YouTube';
 
   button.addEventListener('click', () => {
     const currentVideo = preview.querySelector('.preview-video');
     if (currentVideo) {
       currentVideo.remove();
       preview.classList.remove('is-playing');
-      button.textContent = 'Reproducir vídeo oficial';
+      button.textContent = playLabel;
       return;
     }
 
     const frame = document.createElement('iframe');
     frame.className = 'preview-video';
-    frame.title = `Vídeo oficial de ${offer.name}`;
+    frame.title = youtubeAuthor ? `Vídeo de ${offer.name} por ${youtubeAuthor}` : `Vídeo oficial de ${offer.name}`;
     const params = new URLSearchParams({ autoplay: '1', controls: '0', playsinline: '1', rel: '0' });
     frame.src = `https://www.youtube-nocookie.com/embed/${youtubeId}?${params}`;
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
@@ -194,7 +197,7 @@ function showCatalogVideo(preview, offer, media) {
       preview.classList.remove('is-playing');
       controls.remove();
       if (media.youtubeId) {
-        showVideo(preview, offer, media.youtubeId);
+        showVideo(preview, offer, media);
       } else {
         const message = document.createElement('p');
         message.className = 'preview-status';
@@ -239,8 +242,7 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), l
       const next = images[images.indexOf(image.getAttribute('src')) + 1];
       if (next) {
         image.src = next;
-        image.alt = offer.name;
-          } else {
+      } else {
         image.remove();
       }
     });
@@ -252,13 +254,13 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), l
   if (media.videoSources?.length || media.bundleVideoSources?.length) {
     showCatalogVideo(preview, offer, media);
   } else if (media.youtubeId) {
-    showVideo(preview, offer, media.youtubeId);
+    showVideo(preview, offer, media);
   }
 
-  if (!media.modelUrl && !media.youtubeId && !media.videoSources?.length && !media.bundleVideoSources?.length) {
+  if (loading && !media.modelUrl && !media.youtubeId && !media.videoSources?.length && !media.bundleVideoSources?.length) {
     const message = document.createElement('p');
     message.className = 'preview-status';
-    message.textContent = loading ? 'Buscando vídeo del artículo…' : 'Vista 3D y vídeo no disponibles.';
+    message.textContent = 'Buscando vídeo del artículo…';
     preview.append(message);
   }
 }

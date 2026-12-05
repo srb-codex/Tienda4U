@@ -48,10 +48,23 @@ function formatDate(value) {
   return value ? dateFormat.format(new Date(value)) : 'Fecha no disponible';
 }
 
-function formatPrice(price) {
-  if (price.amount === null) return price.label ?? 'Precio no disponible';
-  const currency = price.currency === 'V-Bucks' ? 'paVos' : price.currency;
-  return [numberFormat.format(price.amount), currency].filter(Boolean).join(' ');
+function renderPrice(container, price) {
+  if (price.amount === null) {
+    container.textContent = price.label ?? 'Precio no disponible';
+    return;
+  }
+
+  const amount = numberFormat.format(price.amount);
+  if (price.currency !== 'V-Bucks') {
+    container.textContent = [amount, price.currency].filter(Boolean).join(' ');
+    return;
+  }
+
+  const coin = document.createElement('img');
+  coin.className = 'price-coin';
+  coin.src = 'https://itemshop.gg/currency/vbuck.svg';
+  coin.alt = 'paVos';
+  container.replaceChildren(amount, ' ', coin);
 }
 
 function setImage(image, url) {
@@ -70,7 +83,7 @@ function openOffer(offer) {
   artist.hidden = !offer.artist;
   document.querySelector('#offer-name').textContent = offer.name;
   document.querySelector('#offer-type').textContent = typeLabel(offer.type);
-  document.querySelector('#offer-price').textContent = formatPrice(offer.price);
+  renderPrice(document.querySelector('#offer-price'), offer.price);
   document.querySelector('#offer-entry').textContent = formatDate(offer.enteredAt);
   document.querySelector('#offer-exit').textContent = formatDate(offer.leavesAt);
   detail.showModal();
@@ -103,7 +116,8 @@ function createCard(offer) {
   image.addEventListener('error', () => { image.hidden = true; });
   setImage(image, offer.thumbnail);
   media.append(image);
-  if (mediaForOffer(offer).youtubeId) {
+  const { youtubeId, youtubeAuthor } = mediaForOffer(offer);
+  if (youtubeId && !youtubeAuthor) {
     const videoLabel = document.createElement('span');
     videoLabel.className = 'card-video-label';
     videoLabel.textContent = 'Vídeo oficial';
