@@ -236,3 +236,14 @@ test('reutiliza la caché en memoria en consultas repetidas del mismo offer.id',
   assert.deepEqual(first, { showcaseVideoId: 'abc123DEF45' });
   assert.deepEqual(second, first);
 });
+
+test('Alpine Lexa conserva la imagen individual y no consulta el vídeo automático', async () => {
+  const offer = { id: 'fn:item:Character_FrigidPoppet', type: 'Outfit' };
+  const lookup = await lookupCatalogMedia(offer, undefined, {
+    fetchImpl: async () => assert.fail('La ficha verificada no necesita consultar otro vídeo'),
+  });
+
+  assert.deepEqual(lookup, {
+    outfitImage: 'https://cdn.fn-api.cc/renders/character_frigidpoppet.png',
+  });
+});

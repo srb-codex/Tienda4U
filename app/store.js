@@ -84,7 +84,15 @@ function setImage(image, url) {
 }
 
 function updateExitCountdown(offer) {
-  offerExit.textContent = formatExitCountdown(offer.leavesAt);
+  clearTimeout(exitTimer);
+  const now = Date.now();
+  offerExit.textContent = formatExitCountdown(offer.leavesAt, now);
+  const remaining = Date.parse(offer.leavesAt) - now;
+  if (remaining > 0) {
+    exitTimer = setTimeout(() => {
+      if (detail.open && activeOffer === offer) updateExitCountdown(offer);
+    }, Math.min(60_000, remaining));
+  }
 }
 
 function openOffer(offer) {
@@ -95,7 +103,6 @@ function openOffer(offer) {
   document.querySelector('#offer-type').textContent = typeLabel(offer.type);
   renderPrice(document.querySelector('#offer-price'), offer.price);
   document.querySelector('#offer-entry').textContent = formatDate(offer.enteredAt);
-  clearInterval(exitTimer);
   activeOffer = offer;
   updateExitCountdown(offer);
   const exitMs = Date.parse(offer.leavesAt);
@@ -107,9 +114,6 @@ function openOffer(offer) {
     offerExitDate.dateTime = new Date(exitMs).toISOString();
     offerExitDate.textContent = formatDate(offer.leavesAt);
   }
-  exitTimer = setInterval(() => {
-    if (detail.open && activeOffer) updateExitCountdown(activeOffer);
-  }, 60_000);
   detail.showModal();
   mediaRequest?.abort();
   const localMedia = mediaForOffer(offer);
@@ -310,7 +314,7 @@ showNew.addEventListener('click', () => switchView('Nuevo'));
 retry.addEventListener('click', loadCatalog);
 detail.addEventListener('close', () => {
   if (!detail.open) {
-    clearInterval(exitTimer);
+    clearTimeout(exitTimer);
     exitTimer = undefined;
     activeOffer = undefined;
     mediaRequest?.abort();

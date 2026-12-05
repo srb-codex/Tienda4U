@@ -23,8 +23,11 @@ const doubleAgentIds = new Set([
   'cid_788_athena_commando_m_mastermind_ghost',
 ]);
 
+const alpineLexaId = 'fn:item:Character_FrigidPoppet';
+const alpineLexaImage = `${mediaOrigin}/renders/character_frigidpoppet.png`;
+
 const verifiedMedia = new Map([
-  ['fn:item:Character_FrigidPoppet', { youtubeId: 'Mziqni7zM8M', youtubeAuthor: 'Dr Cacahuette' }],
+  [alpineLexaId, { youtubeId: 'Mziqni7zM8M', youtubeAuthor: 'Dr Cacahuette', outfitImage: alpineLexaImage }],
   ['fn:item:EID_DailyDose', { youtubeId: '-_kVDqap08I' }],
   ['fn:item:EID_NewMoon', { youtubeId: 'Ec5l7UUHlzQ' }],
   ['fn:item:EID_PeonyPizza', { youtubeId: 'dvOvdX2TTqg' }],
@@ -112,11 +115,8 @@ async function fetchFnApiFallback(rawId, offerType, signal, { fetchImpl = fetch 
   const videos = data.media?.source === 'itemshop' ? Object.values(data.media.video ?? {}) : [];
   const videoUrls = [id, `${id}_f`, `${id}_m`].map(folder => `${mediaOrigin}/media/video/${folder}/`);
   const files = videos.filter(url => typeof url === 'string' && /\/turntable-\d+x\d+\.(webm|mp4)$/.test(url));
-  // FN Api currently points this outfit at the identical clip for Icepick Snow Pack.
-  const videoSources = id === 'character_frigidpoppet'
-    ? []
-    : files.filter(url => videoUrls.some(prefix => url.startsWith(prefix)
-      && !url.slice(prefix.length).includes('/')));
+  const videoSources = files.filter(url => videoUrls.some(prefix => url.startsWith(prefix)
+    && !url.slice(prefix.length).includes('/')));
   const bundleVideoSources = doubleAgentIds.has(id)
     ? files.filter(url => url === `${mediaOrigin}/media/video/b_duallegends/turntable-1260x1260.mp4`
       || url === `${mediaOrigin}/media/video/b_duallegends/turntable-1260x1260.webm`)
@@ -131,6 +131,8 @@ async function fetchFnApiFallback(rawId, offerType, signal, { fetchImpl = fetch 
 
 export async function lookupCatalogMedia(offer, signal, { fetchImpl = fetch, useCache = true } = {}) {
   if (!hasCatalogMedia(offer)) return {};
+  // The FN Api clip is identical to Icepick Snow Pack. Keep the curated preview.
+  if (offer.id.toLowerCase() === alpineLexaId.toLowerCase()) return { outfitImage: alpineLexaImage };
   if (useCache && offer?.id && mediaCache.has(offer.id)) return mediaCache.get(offer.id);
 
   if (offer.type === 'Bundle') {
@@ -267,6 +269,7 @@ function showVideo(preview, offer, {
   youtubeAuthor,
   playLabel: customPlayLabel,
   officialYoutubeId,
+  loadAlternate,
 }) {
   const playLabel = customPlayLabel ?? (youtubeAuthor ? 'Reproducir vídeo del traje' : 'Reproducir vídeo oficial');
   const controls = document.createElement('div');
@@ -283,6 +286,37 @@ function showVideo(preview, offer, {
   zoom.setAttribute('aria-label', 'Reproducir con zoom en la mitad derecha');
   zoom.setAttribute('aria-pressed', 'false');
   controls.append(button, zoom);
+
+  const watchLink = document.createElement('a');
+  watchLink.href = `https://www.youtube.com/watch?v=${youtubeId}`;
+  watchLink.target = '_blank';
+  watchLink.rel = 'noopener noreferrer';
+  watchLink.textContent = 'Abrir en YouTube';
+  controls.append(watchLink);
+
+  if (loadAlternate) {
+    const alternate = document.createElement('button');
+    alternate.type = 'button';
+    alternate.className = 'button';
+    alternate.textContent = 'Buscar vídeo alternativo';
+    alternate.addEventListener('click', async () => {
+      alternate.disabled = true;
+      alternate.textContent = 'Buscando vídeo alternativo…';
+      const fallback = await loadAlternate().catch(() => ({}));
+      if (!controls.isConnected) return;
+      if (!fallback.videoSources?.length && !fallback.bundleVideoSources?.length) {
+        const status = document.createElement('span');
+        status.setAttribute('role', 'status');
+        status.textContent = 'Prueba el enlace a YouTube.';
+        alternate.replaceWith(status);
+        return;
+      }
+
+      renderOfferMedia(preview, offer, fallback);
+      preview.querySelector('.preview-controls button')?.focus();
+    });
+    controls.append(alternate);
+  }
 
   if (officialYoutubeId) {
     const officialLink = document.createElement('a');
@@ -365,7 +399,7 @@ function showCatalogVideo(preview, offer, media) {
     link.href = `https://www.youtube.com/watch?v=${media.youtubeId}`;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = 'Ver vídeo oficial en YouTube';
+    link.textContent = media.playLabel ? 'Abrir en YouTube' : 'Ver vídeo oficial en YouTube';
     controls.append(link);
   }
 
@@ -448,6 +482,14 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), l
   if (media.showcaseVideoId) {
     showVideo(preview, offer, {
       youtubeId: media.showcaseVideoId,
+      loadAlternate: fnApiFallbackTypes.has(offer.type)
+        ? async () => ({
+          outfitImage: media.outfitImage,
+          youtubeId: media.showcaseVideoId,
+          playLabel: 'Reproducir vídeo en YouTube',
+          ...await fetchFnApiFallback(offer.id.slice('fn:item:'.length), offer.type),
+        })
+        : undefined,
       playLabel: media.showcaseItemName ? `Reproducir vídeo (${media.showcaseItemName})` : 'Reproducir vídeo',
       officialYoutubeId: media.youtubeId && !media.youtubeAuthor && media.youtubeId !== media.showcaseVideoId
         ? media.youtubeId

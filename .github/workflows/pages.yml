@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: node server/catalog.test.mjs
+      - run: node --test server/*.test.mjs
       - run: node scripts/build-pages.mjs _site
       - uses: actions/upload-pages-artifact@v4
         with:
