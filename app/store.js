@@ -1,11 +1,12 @@
 import { normalizeCatalog, SHOP_URL } from './catalog-contract.mjs';
 import { hasCatalogMedia, lookupCatalogMedia, mediaForOffer, renderOfferMedia } from './offer-media.mjs';
-import { offersEnteredOn, recentEntryDates } from './entry-dates.mjs';
+import { formatExitCountdown, isLeavingWithin24h, offersEnteredOn, recentEntryDates } from './entry-dates.mjs';
 
 const usesPublicCatalog = document.documentElement.dataset.catalogSource === 'public';
 const sectionsContainer = document.querySelector('#sections');
 const status = document.querySelector('#catalog-status');
 const filter = document.querySelector('#type-filter');
+const leavingTodayFilter = document.querySelector('#leaving-today-filter');
 const dateFilter = document.querySelector('#date-filter');
 const storePanel = document.querySelector('#store-panel');
 const newPanel = document.querySelector('#new-panel');
@@ -18,6 +19,7 @@ const heading = document.querySelector('h1');
 const retry = document.querySelector('#retry');
 const detail = document.querySelector('#offer-detail');
 const offerPreview = document.querySelector('#offer-preview');
+const offerExit = document.querySelector('#offer-exit');
 const openSections = new Set();
 
 const labels = new Map([
@@ -39,6 +41,8 @@ let catalog;
 let loading = false;
 let previousToday;
 let mediaRequest;
+let exitTimer;
+let activeOffer;
 
 function typeLabel(type) {
   return labels.get(type) ?? type ?? 'Tipo sin especificar';
@@ -77,6 +81,12 @@ function setImage(image, url) {
   image.src = url;
 }
 
+function updateExitCountdown(offer) {
+  offerExit.textContent = formatExitCountdown(offer.leavesAt);
+  if (offer.leavesAt) offerExit.title = formatDate(offer.leavesAt);
+  else offerExit.removeAttribute('title');
+}
+
 function openOffer(offer) {
   const artist = document.querySelector('#offer-artist');
   artist.textContent = offer.artist ?? '';
@@ -85,7 +95,12 @@ function openOffer(offer) {
   document.querySelector('#offer-type').textContent = typeLabel(offer.type);
   renderPrice(document.querySelector('#offer-price'), offer.price);
   document.querySelector('#offer-entry').textContent = formatDate(offer.enteredAt);
-  document.querySelector('#offer-exit').textContent = formatDate(offer.leavesAt);
+  clearInterval(exitTimer);
+  activeOffer = offer;
+  updateExitCountdown(offer);
+  exitTimer = setInterval(() => {
+    if (detail.open && activeOffer) updateExitCountdown(activeOffer);
+  }, 60_000);
   detail.showModal();
   mediaRequest?.abort();
   const localMedia = mediaForOffer(offer);
@@ -147,11 +162,15 @@ function rememberExpandedSections() {
 function renderSections() {
   rememberExpandedSections();
   const fragment = document.createDocumentFragment();
+  const onlyLeavingToday = leavingTodayFilter.checked;
+  const nowMs = Date.now();
 
   catalog.sections.forEach((section, index) => {
-    const offers = filter.value
-      ? section.offers.filter(offer => offer.type === filter.value)
-      : section.offers;
+    const offers = section.offers.filter(offer => {
+      if (filter.value && offer.type !== filter.value) return false;
+      if (onlyLeavingToday && !isLeavingWithin24h(offer, nowMs)) return false;
+      return true;
+    });
     if (!offers.length) return;
 
     const category = document.createElement('details');
@@ -176,9 +195,17 @@ function renderSections() {
     fragment.append(category);
   });
 
-  storeEmpty.textContent = fragment.childElementCount
-    ? ''
-    : filter.value ? 'No hay ofertas de este tipo.' : 'La tienda está vacía.';
+  if (fragment.childElementCount) {
+    storeEmpty.textContent = '';
+  } else if (filter.value && onlyLeavingToday) {
+    storeEmpty.textContent = 'No hay ofertas de este tipo que salgan en menos de 24 h.';
+  } else if (onlyLeavingToday) {
+    storeEmpty.textContent = 'No hay ofertas que salgan en menos de 24 h.';
+  } else if (filter.value) {
+    storeEmpty.textContent = 'No hay ofertas de este tipo.';
+  } else {
+    storeEmpty.textContent = 'La tienda está vacía.';
+  }
   sectionsContainer.replaceChildren(fragment);
 }
 
@@ -192,6 +219,7 @@ function renderFilters() {
   filter.replaceChildren(new Option('Todos', ''), ...options);
   filter.value = types.has(selection) ? selection : '';
   filter.disabled = types.size === 0;
+  leavingTodayFilter.disabled = !catalog.sections.some(section => section.offers.length > 0);
 }
 
 function renderDateFilter() {
@@ -254,12 +282,16 @@ async function loadCatalog() {
 }
 
 filter.addEventListener('change', renderSections);
+leavingTodayFilter.addEventListener('change', renderSections);
 dateFilter.addEventListener('change', renderNewOffers);
 showStore.addEventListener('click', () => switchView('Tienda'));
 showNew.addEventListener('click', () => switchView('Nuevo'));
 retry.addEventListener('click', loadCatalog);
 detail.addEventListener('close', () => {
   if (!detail.open) {
+    clearInterval(exitTimer);
+    exitTimer = undefined;
+    activeOffer = undefined;
     mediaRequest?.abort();
     offerPreview.replaceChildren();
   }

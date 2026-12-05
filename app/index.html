@@ -29,10 +29,16 @@
     <button id="retry" class="button" type="button" hidden>Volver a intentar</button>
 
     <section id="store-panel" aria-label="Tienda">
-      <label class="filter" for="type-filter">
-        Tipo de artículo
-        <select id="type-filter" disabled><option value="">Todos</option></select>
-      </label>
+      <div class="store-filters">
+        <label class="filter" for="type-filter">
+          Tipo de artículo
+          <select id="type-filter" disabled><option value="">Todos</option></select>
+        </label>
+        <label class="filter-check" for="leaving-today-filter">
+          <input type="checkbox" id="leaving-today-filter" disabled>
+          <span>Se va hoy (&lt; 24 h)</span>
+        </label>
+      </div>
       <p class="empty" id="store-empty" role="status"></p>
       <div id="sections"></div>
     </section>
@@ -63,7 +69,7 @@
         </dl>
         <dl class="detail-dates">
           <div><dt>Entró</dt><dd id="offer-entry"></dd></div>
-          <div><dt>Salida prevista</dt><dd id="offer-exit"></dd></div>
+          <div><dt>Tiempo restante</dt><dd id="offer-exit"></dd></div>
         </dl>
       </div>
     </article>

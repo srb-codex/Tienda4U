@@ -1,7 +1,22 @@
 const modelViewerUrl = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js';
 
+const fortniteApiEndpoint = 'https://fortnite-api.com/v2/cosmetics/br/';
 const mediaOrigin = 'https://cdn.fn-api.cc';
 const mediaEndpoint = 'https://prod.fn-api.cc/v1/cosmetics/br/';
+const youtubeIdPattern = /^[A-Za-z0-9_-]{11}$/;
+const itemIdPattern = /^fn:item:[a-z0-9_]+$/i;
+const brMediaTypes = new Set(['Outfit', 'Emote', 'Pickaxe', 'Back Bling', 'Glider', 'Wrap']);
+const fnApiFallbackTypes = new Set(['Outfit', 'Emote']);
+const bundleTypePriority = new Map([
+  ['Outfit', 0],
+  ['Emote', 1],
+  ['Pickaxe', 2],
+  ['Glider', 3],
+  ['Wrap', 4],
+  ['Back Bling', 5],
+]);
+const MAX_BUNDLE_LOOKUPS = 4;
+
 const doubleAgentIds = new Set([
   'cid_786_athena_commando_f_cavalrybandit_ghost',
   'cid_787_athena_commando_m_heist_ghost',
@@ -15,41 +30,181 @@ const verifiedMedia = new Map([
   ['fn:item:EID_PeonyPizza', { youtubeId: 'dvOvdX2TTqg' }],
 ]);
 
+const cosmeticCache = new Map();
+const mediaCache = new Map();
 let viewerModule;
+
+export function clearMediaCache() {
+  cosmeticCache.clear();
+  mediaCache.clear();
+}
 
 export function mediaForOffer(offer) {
   return verifiedMedia.get(offer.id) ?? {};
 }
 
-export function hasCatalogMedia(offer) {
-  return ['Outfit', 'Emote'].includes(offer.type) && /^fn:item:[a-z0-9_]+$/i.test(offer.id);
+function bundleCandidates(offer) {
+  const seen = new Set();
+  const candidates = [];
+  for (const cosmetic of offer?.cosmetics ?? []) {
+    if (!brMediaTypes.has(cosmetic?.type) || !itemIdPattern.test(cosmetic?.id ?? '')) continue;
+    const normalizedId = cosmetic.id.toLowerCase();
+    if (seen.has(normalizedId)) continue;
+    seen.add(normalizedId);
+    candidates.push(cosmetic);
+  }
+  return candidates.sort((a, b) => bundleTypePriority.get(a.type) - bundleTypePriority.get(b.type));
 }
 
-export async function lookupCatalogMedia(offer, signal) {
-  const id = offer.id.slice('fn:item:'.length).toLowerCase();
-  const response = await fetch(mediaEndpoint + encodeURIComponent(id), {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(7_000)]),
+export function hasCatalogMedia(offer) {
+  if (brMediaTypes.has(offer?.type) && itemIdPattern.test(offer?.id ?? '')) return true;
+  return offer?.type === 'Bundle' && bundleCandidates(offer).length > 0;
+}
+
+function createFetchSignal(signal) {
+  const timeout = AbortSignal.timeout(7_000);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
+async function fetchFortniteApiCosmetic(rawId, signal, { fetchImpl = fetch, useCache = true } = {}) {
+  const key = rawId.toLowerCase();
+  if (useCache && cosmeticCache.has(key)) return cosmeticCache.get(key);
+
+  const response = await fetchImpl(fortniteApiEndpoint + encodeURIComponent(rawId), {
+    signal: createFetchSignal(signal),
+  });
+  if (response.status === 404) {
+    const empty = {};
+    if (useCache) cosmeticCache.set(key, empty);
+    return empty;
+  }
+  if (!response.ok) throw new Error('No se pudo consultar Fortnite-API');
+
+  const { data } = await response.json();
+  if (data?.id?.toLowerCase() !== key) return {};
+
+  const showcaseVideo = typeof data.showcaseVideo === 'string' && youtubeIdPattern.test(data.showcaseVideo)
+    ? data.showcaseVideo
+    : undefined;
+  const featuredImage = typeof data.images?.featured === 'string' ? data.images.featured : undefined;
+
+  const result = {
+    ...(showcaseVideo ? { showcaseVideoId: showcaseVideo } : {}),
+    ...(featuredImage ? { featuredImage } : {}),
+  };
+  if (useCache) cosmeticCache.set(key, result);
+  return result;
+}
+
+async function fetchFnApiFallback(rawId, offerType, signal, { fetchImpl = fetch } = {}) {
+  const id = rawId.toLowerCase();
+  const response = await fetchImpl(mediaEndpoint + encodeURIComponent(id), {
+    signal: createFetchSignal(signal),
   });
   if (!response.ok) throw new Error('No se pudo consultar la vista del artículo');
 
   const { data } = await response.json();
   if (data?.id?.toLowerCase() !== id) return {};
 
-  const outfitImage = offer.type === 'Outfit' && data.images?.render === `${mediaOrigin}/renders/${id}.png`
+  const outfitImage = offerType === 'Outfit' && data.images?.render === `${mediaOrigin}/renders/${id}.png`
     ? data.images.render
     : undefined;
   const videos = data.media?.source === 'itemshop' ? Object.values(data.media.video ?? {}) : [];
-  const videoUrls = [id, id + '_f', id + '_m'].map(folder => `${mediaOrigin}/media/video/${folder}/`);
+  const videoUrls = [id, `${id}_f`, `${id}_m`].map(folder => `${mediaOrigin}/media/video/${folder}/`);
   const files = videos.filter(url => typeof url === 'string' && /\/turntable-\d+x\d+\.(webm|mp4)$/.test(url));
   // FN Api currently points this outfit at the identical clip for Icepick Snow Pack.
-  const videoSources = id === 'character_frigidpoppet' ? [] : files.filter(url => videoUrls.some(prefix => url.startsWith(prefix)
-    && !url.slice(prefix.length).includes('/')));
+  const videoSources = id === 'character_frigidpoppet'
+    ? []
+    : files.filter(url => videoUrls.some(prefix => url.startsWith(prefix)
+      && !url.slice(prefix.length).includes('/')));
   const bundleVideoSources = doubleAgentIds.has(id)
     ? files.filter(url => url === `${mediaOrigin}/media/video/b_duallegends/turntable-1260x1260.mp4`
       || url === `${mediaOrigin}/media/video/b_duallegends/turntable-1260x1260.webm`)
     : [];
 
-  return { outfitImage, videoSources, bundleVideoSources };
+  return {
+    ...(outfitImage ? { outfitImage } : {}),
+    ...(videoSources.length ? { videoSources } : {}),
+    ...(bundleVideoSources.length ? { bundleVideoSources } : {}),
+  };
+}
+
+export async function lookupCatalogMedia(offer, signal, { fetchImpl = fetch, useCache = true } = {}) {
+  if (!hasCatalogMedia(offer)) return {};
+  if (useCache && offer?.id && mediaCache.has(offer.id)) return mediaCache.get(offer.id);
+
+  if (offer.type === 'Bundle') {
+    let hadTransientError = false;
+    for (const candidate of bundleCandidates(offer).slice(0, MAX_BUNDLE_LOOKUPS)) {
+      if (signal?.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError');
+      const rawId = candidate.id.slice('fn:item:'.length);
+      try {
+        const result = await fetchFortniteApiCosmetic(rawId, signal, { fetchImpl, useCache });
+        if (result.showcaseVideoId) {
+          const media = {
+            showcaseVideoId: result.showcaseVideoId,
+            ...(candidate.name ? { showcaseItemName: candidate.name } : {}),
+          };
+          if (useCache && offer.id) mediaCache.set(offer.id, media);
+          return media;
+        }
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        hadTransientError = true;
+      }
+    }
+
+    const empty = {};
+    if (useCache && offer.id && !hadTransientError) mediaCache.set(offer.id, empty);
+    return empty;
+  }
+
+  const rawId = offer.id.slice('fn:item:'.length);
+  let primary = {};
+  let primaryFailed = false;
+
+  try {
+    primary = await fetchFortniteApiCosmetic(rawId, signal, { fetchImpl, useCache });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    primaryFailed = true;
+  }
+
+  if (primary.showcaseVideoId) {
+    const media = {
+      showcaseVideoId: primary.showcaseVideoId,
+      ...(offer.type === 'Outfit' && primary.featuredImage ? { outfitImage: primary.featuredImage } : {}),
+    };
+    if (useCache && offer.id) mediaCache.set(offer.id, media);
+    return media;
+  }
+
+  if (!fnApiFallbackTypes.has(offer.type)) {
+    const empty = {};
+    if (useCache && offer.id && !primaryFailed) mediaCache.set(offer.id, empty);
+    return empty;
+  }
+
+  let fallback = {};
+  let fallbackFailed = false;
+  try {
+    fallback = await fetchFnApiFallback(rawId, offer.type, signal, { fetchImpl });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    fallbackFailed = true;
+  }
+
+  const outfitImage = fallback.outfitImage ?? (offer.type === 'Outfit' ? primary.featuredImage : undefined);
+  const media = {
+    ...(outfitImage ? { outfitImage } : {}),
+    ...(fallback.videoSources ? { videoSources: fallback.videoSources } : {}),
+    ...(fallback.bundleVideoSources ? { bundleVideoSources: fallback.bundleVideoSources } : {}),
+  };
+
+  if (useCache && offer.id && (!primaryFailed || !fallbackFailed)) {
+    mediaCache.set(offer.id, media);
+  }
+  return media;
 }
 
 function showModel(preview, offer, { modelUrl, animationName }) {
@@ -107,8 +262,15 @@ function showModel(preview, offer, { modelUrl, animationName }) {
   }, showError);
 }
 
-function showVideo(preview, offer, { youtubeId, youtubeAuthor }) {
-  const playLabel = youtubeAuthor ? 'Reproducir vídeo del traje' : 'Reproducir vídeo oficial';
+function showVideo(preview, offer, {
+  youtubeId,
+  youtubeAuthor,
+  playLabel: customPlayLabel,
+  sourceLabel,
+  sourceUrl,
+  officialYoutubeId,
+}) {
+  const playLabel = customPlayLabel ?? (youtubeAuthor ? 'Reproducir vídeo del traje' : 'Reproducir vídeo oficial');
   const controls = document.createElement('div');
   controls.className = 'preview-controls';
   const button = document.createElement('button');
@@ -121,6 +283,26 @@ function showVideo(preview, offer, { youtubeId, youtubeAuthor }) {
   link.rel = 'noopener noreferrer';
   link.textContent = youtubeAuthor ? `Vídeo de ${youtubeAuthor} en YouTube` : 'Ver en YouTube';
 
+  controls.append(button, link);
+
+  if (sourceLabel && sourceUrl) {
+    const source = document.createElement('a');
+    source.href = sourceUrl;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    source.textContent = sourceLabel;
+    controls.append(source);
+  }
+
+  if (officialYoutubeId) {
+    const officialLink = document.createElement('a');
+    officialLink.href = `https://www.youtube.com/watch?v=${officialYoutubeId}`;
+    officialLink.target = '_blank';
+    officialLink.rel = 'noopener noreferrer';
+    officialLink.textContent = 'Ver vídeo oficial en YouTube';
+    controls.append(officialLink);
+  }
+
   button.addEventListener('click', () => {
     const currentVideo = preview.querySelector('.preview-video');
     if (currentVideo) {
@@ -131,9 +313,9 @@ function showVideo(preview, offer, { youtubeId, youtubeAuthor }) {
     }
 
     const frame = document.createElement('iframe');
-    frame.className = 'preview-video';
-    frame.title = youtubeAuthor ? `Vídeo de ${offer.name} por ${youtubeAuthor}` : `Vídeo oficial de ${offer.name}`;
-    const params = new URLSearchParams({ autoplay: '1', controls: '0', playsinline: '1', rel: '0' });
+    frame.className = 'preview-video preview-video-embed';
+    frame.title = youtubeAuthor ? `Vídeo de ${offer.name} por ${youtubeAuthor}` : `Vídeo de ${offer.name}`;
+    const params = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0' });
     frame.src = `https://www.youtube-nocookie.com/embed/${youtubeId}?${params}`;
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;
@@ -144,7 +326,6 @@ function showVideo(preview, offer, { youtubeId, youtubeAuthor }) {
     frame.focus();
   });
 
-  controls.append(button, link);
   preview.append(controls);
 }
 
@@ -251,13 +432,23 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), l
   }
 
   if (media.modelUrl) showModel(preview, offer, media);
-  if (media.videoSources?.length || media.bundleVideoSources?.length) {
+  if (media.showcaseVideoId) {
+    showVideo(preview, offer, {
+      youtubeId: media.showcaseVideoId,
+      playLabel: media.showcaseItemName ? `Reproducir vídeo (${media.showcaseItemName})` : 'Reproducir vídeo',
+      sourceLabel: 'Vídeo vía Fortnite-API',
+      sourceUrl: 'https://fortnite-api.com/',
+      officialYoutubeId: media.youtubeId && !media.youtubeAuthor && media.youtubeId !== media.showcaseVideoId
+        ? media.youtubeId
+        : undefined,
+    });
+  } else if (media.videoSources?.length || media.bundleVideoSources?.length) {
     showCatalogVideo(preview, offer, media);
   } else if (media.youtubeId) {
     showVideo(preview, offer, media);
   }
 
-  if (loading && !media.modelUrl && !media.youtubeId && !media.videoSources?.length && !media.bundleVideoSources?.length) {
+  if (loading && !media.modelUrl && !media.showcaseVideoId && !media.youtubeId && !media.videoSources?.length && !media.bundleVideoSources?.length) {
     const message = document.createElement('p');
     message.className = 'preview-status';
     message.textContent = 'Buscando vídeo del artículo…';

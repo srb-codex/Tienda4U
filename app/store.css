@@ -63,7 +63,60 @@ h1 {
   color: #1d2340;
 }
 
-.filter { display: grid; width: fit-content; max-width: 100%; gap: .32rem; margin-bottom: .8rem; color: var(--muted); font-size: .79rem; font-weight: 700; }
+.store-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem .85rem; margin-bottom: 1rem; }
+.store-filters .filter { margin-bottom: 0; }
+.filter {
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  gap: .32rem;
+  margin-bottom: .8rem;
+  color: var(--focus);
+  font: 800 .92rem/1 var(--display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.filter-check {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .45rem .9rem;
+  border: 1px solid var(--stroke);
+  border-radius: .24rem;
+  background: linear-gradient(102deg, #274a9d, #1b367d 70%);
+  box-shadow: 0 3px 0 #071a53;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .12s ease, background .12s ease;
+}
+.filter-check input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: inherit; }
+.filter-check span {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  font: 800 1.12rem/1 var(--display);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.filter-check span::before {
+  content: "";
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2px solid var(--focus);
+  border-radius: .16rem;
+  background: #0c1742;
+}
+.filter-check:not(:has(input:disabled)):hover { border-color: var(--focus); }
+.filter-check:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.filter-check:has(input:checked) { background: var(--accent); border-color: #fff3a2; color: #1d2340; }
+.filter-check input:checked + span::before {
+  border-color: #1d2340;
+  background: #1d2340 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1.5 5.2 4.4 8.1 10.5 2' fill='none' stroke='%23ffea64' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 78% no-repeat;
+}
+.filter-check:has(input:disabled) { opacity: .6; cursor: default; box-shadow: none; }
 select, .button {
   box-sizing: border-box;
   min-height: 44px;
@@ -74,7 +127,27 @@ select, .button {
   background: #172f69;
   font: inherit;
 }
-select { min-width: 10.5rem; max-width: 100%; }
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 11.5rem;
+  max-width: 100%;
+  padding: .45rem 2.2rem .45rem .85rem;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.25 1.5 6 6.25 10.75 1.5' fill='none' stroke='%23ffea64' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+    linear-gradient(102deg, #274a9d, #1b367d 70%);
+  background-position: right .75rem center, 0 0;
+  background-repeat: no-repeat;
+  background-size: .75rem, 100%;
+  box-shadow: 0 3px 0 #071a53;
+  font: 800 1.12rem/1.1 var(--display);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+select:not(:disabled):hover { border-color: var(--focus); }
+select:disabled { opacity: .6; cursor: default; box-shadow: none; }
+select option { background: #132449; color: #f5f8ff; font-family: system-ui, sans-serif; text-transform: none; }
 .button, summary, .card { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .empty, #catalog-status { color: var(--muted); margin: .7rem 0; }
@@ -150,6 +223,7 @@ dialog::backdrop { background: #050d2be0; }
 .preview-stage model-viewer { width: 100%; height: clamp(14rem, 47svh, 28rem); }
 .preview-status { padding: .25rem .8rem; color: var(--muted); font-size: .83rem; }
 .preview-video { display: block; width: 100%; height: clamp(17rem, 65svh, 42rem); object-fit: contain; border: 0; background: #070a13; }
+.preview-video-embed { aspect-ratio: 16 / 9; height: auto; min-height: 13rem; max-height: 65svh; }
 .preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: 0 .8rem; }
 .preview-controls a { font-size: .85rem; }
 .offer-preview > .button { justify-self: start; margin-inline: .8rem; }
