@@ -40,6 +40,13 @@ export function isLeavingWithin24h(offer, now = Date.now()) {
   return remainingMs > 0 && remainingMs < DAY_MS;
 }
 
+export function nextLeavingFilterChange(offer, now) {
+  const exitMs = Date.parse(offer.leavesAt);
+  if (!Number.isFinite(exitMs) || exitMs <= now) return Infinity;
+  const entersAt = exitMs - DAY_MS + 1;
+  return entersAt > now ? entersAt : exitMs;
+}
+
 export function formatExitCountdown(leavesAt, now = Date.now()) {
   if (!leavesAt) return 'Fecha no disponible';
   const exitMs = Date.parse(leavesAt);

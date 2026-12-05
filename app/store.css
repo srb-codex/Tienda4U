@@ -224,8 +224,15 @@ dialog::backdrop { background: #050d2be0; }
 .preview-status { padding: .25rem .8rem; color: var(--muted); font-size: .83rem; }
 .preview-video { display: block; width: 100%; height: clamp(17rem, 65svh, 42rem); object-fit: contain; border: 0; background: #070a13; }
 .preview-video-embed { aspect-ratio: 16 / 9; height: auto; min-height: 13rem; max-height: 65svh; }
+.preview-youtube { min-width: 0; overflow: hidden; }
+.preview-youtube.is-zoomed .preview-video-embed { width: 200%; margin-left: -100%; min-height: 0; max-height: none; }
 .preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; padding: 0 .75rem; }
 .preview-controls .button { font: 800 1.05rem/1 var(--display); letter-spacing: .03em; text-transform: uppercase; }
+.preview-zoom { position: relative; width: 44px; padding: 0; }
+.preview-zoom::before, .preview-zoom::after { content: ""; position: absolute; }
+.preview-zoom::before { top: 11px; left: 11px; width: 13px; height: 13px; border: 2px solid currentColor; border-radius: 50%; }
+.preview-zoom::after { top: 27px; left: 24px; width: 9px; height: 2px; background: currentColor; transform: rotate(45deg); }
+.preview-zoom[aria-pressed="true"] { background: var(--accent); color: #1d2340; }
 .preview-controls a { font-size: .8rem; }
 .offer-preview > .button { justify-self: start; margin-inline: .8rem; }
 .offer-preview.is-playing > :is(.preview-image, .preview-stage, .button) { display: none; }
@@ -242,6 +249,7 @@ dl { margin: .8rem 0 0; }
 .detail-dates div:last-child { text-align: right; }
 .detail-dates dd { font-size: clamp(.8rem, 3.5vw, .95rem); }
 #offer-exit { color: var(--accent); }
+#offer-exit-date:not([hidden]) { display: block; margin-top: .2rem; color: var(--muted); font-weight: 400; }
 dl div { display: grid; gap: .2rem; }
 dt { color: var(--muted); font-size: .8rem; }
 dd { margin: 0; font-weight: 650; }

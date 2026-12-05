@@ -1,6 +1,6 @@
 import { normalizeCatalog, SHOP_URL } from './catalog-contract.mjs';
 import { hasCatalogMedia, lookupCatalogMedia, mediaForOffer, renderOfferMedia } from './offer-media.mjs';
-import { formatExitCountdown, isLeavingWithin24h, offersEnteredOn, recentEntryDates } from './entry-dates.mjs';
+import { formatExitCountdown, isLeavingWithin24h, nextLeavingFilterChange, offersEnteredOn, recentEntryDates } from './entry-dates.mjs';
 
 const usesPublicCatalog = document.documentElement.dataset.catalogSource === 'public';
 const sectionsContainer = document.querySelector('#sections');
@@ -20,6 +20,7 @@ const retry = document.querySelector('#retry');
 const detail = document.querySelector('#offer-detail');
 const offerPreview = document.querySelector('#offer-preview');
 const offerExit = document.querySelector('#offer-exit');
+const offerExitDate = document.querySelector('#offer-exit-date');
 const openSections = new Set();
 
 const labels = new Map([
@@ -42,6 +43,7 @@ let loading = false;
 let previousToday;
 let mediaRequest;
 let exitTimer;
+let leavingFilterTimer;
 let activeOffer;
 
 function typeLabel(type) {
@@ -83,8 +85,6 @@ function setImage(image, url) {
 
 function updateExitCountdown(offer) {
   offerExit.textContent = formatExitCountdown(offer.leavesAt);
-  if (offer.leavesAt) offerExit.title = formatDate(offer.leavesAt);
-  else offerExit.removeAttribute('title');
 }
 
 function openOffer(offer) {
@@ -98,6 +98,15 @@ function openOffer(offer) {
   clearInterval(exitTimer);
   activeOffer = offer;
   updateExitCountdown(offer);
+  const exitMs = Date.parse(offer.leavesAt);
+  offerExitDate.hidden = !Number.isFinite(exitMs);
+  if (offerExitDate.hidden) {
+    offerExitDate.removeAttribute('datetime');
+    offerExitDate.textContent = '';
+  } else {
+    offerExitDate.dateTime = new Date(exitMs).toISOString();
+    offerExitDate.textContent = formatDate(offer.leavesAt);
+  }
   exitTimer = setInterval(() => {
     if (detail.open && activeOffer) updateExitCountdown(activeOffer);
   }, 60_000);
@@ -160,16 +169,19 @@ function rememberExpandedSections() {
 }
 
 function renderSections() {
+  clearTimeout(leavingFilterTimer);
   rememberExpandedSections();
   const fragment = document.createDocumentFragment();
   const onlyLeavingToday = leavingTodayFilter.checked;
   const nowMs = Date.now();
+  let nextChange = Infinity;
 
   catalog.sections.forEach((section, index) => {
     const offers = section.offers.filter(offer => {
       if (filter.value && offer.type !== filter.value) return false;
-      if (onlyLeavingToday && !isLeavingWithin24h(offer, nowMs)) return false;
-      return true;
+      if (!onlyLeavingToday) return true;
+      nextChange = Math.min(nextChange, nextLeavingFilterChange(offer, nowMs));
+      return isLeavingWithin24h(offer, nowMs);
     });
     if (!offers.length) return;
 
@@ -207,6 +219,10 @@ function renderSections() {
     storeEmpty.textContent = 'La tienda está vacía.';
   }
   sectionsContainer.replaceChildren(fragment);
+  if (Number.isFinite(nextChange) && !document.hidden && !storePanel.hidden) {
+    const delay = Math.min(Math.max(0, nextChange - Date.now()), 2_147_483_647);
+    leavingFilterTimer = setTimeout(renderSections, delay);
+  }
 }
 
 function renderFilters() {
@@ -251,7 +267,12 @@ function switchView(view) {
   showNew.setAttribute('aria-pressed', String(isNew));
   heading.textContent = view;
   document.title = `${view} · Tienda4U`;
-  if (isNew) renderNewOffers();
+  if (isNew) {
+    clearTimeout(leavingFilterTimer);
+    renderNewOffers();
+  } else if (catalog && leavingTodayFilter.checked) {
+    renderSections();
+  }
 }
 
 async function loadCatalog() {
@@ -297,9 +318,13 @@ detail.addEventListener('close', () => {
   }
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) {
-    if (!newPanel.hidden) renderNewOffers();
-    loadCatalog();
+  if (document.hidden) {
+    clearTimeout(leavingFilterTimer);
+    return;
   }
+  if (!newPanel.hidden) renderNewOffers();
+  else if (catalog && leavingTodayFilter.checked) renderSections();
+  if (detail.open && activeOffer) updateExitCountdown(activeOffer);
+  loadCatalog();
 });
 loadCatalog();

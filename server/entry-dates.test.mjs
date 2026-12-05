@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   formatExitCountdown,
   isLeavingWithin24h,
+  nextLeavingFilterChange,
   offersEnteredOn,
   recentEntryDates,
 } from '../app/entry-dates.mjs';
@@ -61,4 +62,19 @@ test('recentEntryDates y offersEnteredOn conservan el comportamiento de Nuevo', 
 
   const matched = offersEnteredOn(sections, '2026-12-05');
   assert.deepEqual(matched.map(o => o.id), ['1']);
+});
+
+test('el filtro cambia al entrar en las últimas 24 h y en el instante de salida', () => {
+  const offer = { leavesAt: isoAfter(25 * HOUR) };
+  const entersAt = nextLeavingFilterChange(offer, NOW);
+  assert.equal(entersAt, NOW + HOUR + 1);
+  assert.equal(isLeavingWithin24h(offer, entersAt - 1), false);
+  assert.equal(isLeavingWithin24h(offer, entersAt), true);
+
+  const exitsAt = nextLeavingFilterChange(offer, entersAt);
+  assert.equal(exitsAt, NOW + 25 * HOUR);
+  assert.equal(isLeavingWithin24h(offer, exitsAt - 1), true);
+  assert.equal(isLeavingWithin24h(offer, exitsAt), false);
+  assert.equal(nextLeavingFilterChange(offer, exitsAt), Infinity);
+  assert.equal(nextLeavingFilterChange({ leavesAt: null }, NOW), Infinity);
 });

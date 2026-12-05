@@ -124,6 +124,37 @@ test('no consulta fn-api.cc para picos u otros cosméticos BR sin showcaseVideo'
   assert.deepEqual(media, {});
 });
 
+test('reintenta la fuente principal después de un 503 aunque la alternativa responda sin vídeo', async () => {
+  let primaryCalls = 0;
+  const fetchImpl = async url => {
+    if (url.startsWith('https://fortnite-api.com/')) {
+      if (++primaryCalls === 1) return new Response(null, { status: 503 });
+      return Response.json({ data: { id: 'EID_Sample', showcaseVideo: 'LqWnOuDpUhg' } });
+    }
+    return Response.json({ data: { id: 'EID_Sample' } });
+  };
+  const offer = { id: 'fn:item:EID_Sample', type: 'Emote' };
+
+  assert.deepEqual(await lookupCatalogMedia(offer, undefined, { fetchImpl }), {});
+  assert.deepEqual(await lookupCatalogMedia(offer, undefined, { fetchImpl }), { showcaseVideoId: 'LqWnOuDpUhg' });
+  assert.equal(primaryCalls, 2);
+});
+
+test('reintenta la fuente alternativa después de un 503 aunque la principal responda sin vídeo', async () => {
+  let fallbackCalls = 0;
+  const clip = 'https://cdn.fn-api.cc/media/video/eid_sample/turntable-1280x1280.webm';
+  const fetchImpl = async url => {
+    if (url.startsWith('https://fortnite-api.com/')) return Response.json({ data: { id: 'EID_Sample' } });
+    if (++fallbackCalls === 1) return new Response(null, { status: 503 });
+    return Response.json({ data: { id: 'EID_Sample', media: { source: 'itemshop', video: { clip } } } });
+  };
+  const offer = { id: 'fn:item:EID_Sample', type: 'Emote' };
+
+  assert.deepEqual(await lookupCatalogMedia(offer, undefined, { fetchImpl }), {});
+  assert.deepEqual(await lookupCatalogMedia(offer, undefined, { fetchImpl }), { videoSources: [clip] });
+  assert.equal(fallbackCalls, 2);
+});
+
 test('para Bundle prioriza Outfit sobre Back Bling y se detiene al encontrar showcaseVideo', async () => {
   const calls = [];
   const fetchImpl = async url => {

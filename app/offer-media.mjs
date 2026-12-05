@@ -145,7 +145,7 @@ export async function lookupCatalogMedia(offer, signal, { fetchImpl = fetch, use
             showcaseVideoId: result.showcaseVideoId,
             ...(candidate.name ? { showcaseItemName: candidate.name } : {}),
           };
-          if (useCache && offer.id) mediaCache.set(offer.id, media);
+          if (useCache && offer.id && !hadTransientError) mediaCache.set(offer.id, media);
           return media;
         }
       } catch (error) {
@@ -201,7 +201,7 @@ export async function lookupCatalogMedia(offer, signal, { fetchImpl = fetch, use
     ...(fallback.bundleVideoSources ? { bundleVideoSources: fallback.bundleVideoSources } : {}),
   };
 
-  if (useCache && offer.id && (!primaryFailed || !fallbackFailed)) {
+  if (useCache && offer.id && !primaryFailed && !fallbackFailed) {
     mediaCache.set(offer.id, media);
   }
   return media;
@@ -277,13 +277,25 @@ function showVideo(preview, offer, {
   button.type = 'button';
   button.className = 'button';
   button.textContent = playLabel;
+  const viewport = document.createElement('div');
+  viewport.className = 'preview-youtube';
+  const zoom = document.createElement('button');
+  zoom.type = 'button';
+  zoom.className = 'button preview-zoom';
+  zoom.hidden = true;
+  zoom.setAttribute('aria-label', 'Ampliar la mitad derecha del vídeo');
+  zoom.setAttribute('aria-pressed', 'false');
+  zoom.addEventListener('click', () => {
+    const zoomed = viewport.classList.toggle('is-zoomed');
+    zoom.setAttribute('aria-pressed', String(zoomed));
+  });
   const link = document.createElement('a');
   link.href = `https://www.youtube.com/watch?v=${youtubeId}`;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.textContent = youtubeAuthor ? `Vídeo de ${youtubeAuthor} en YouTube` : 'Ver en YouTube';
 
-  controls.append(button, link);
+  controls.append(button, zoom, link);
 
   if (sourceLabel && sourceUrl) {
     const source = document.createElement('a');
@@ -304,9 +316,12 @@ function showVideo(preview, offer, {
   }
 
   button.addEventListener('click', () => {
-    const currentVideo = preview.querySelector('.preview-video');
-    if (currentVideo) {
-      currentVideo.remove();
+    if (viewport.isConnected) {
+      viewport.remove();
+      viewport.replaceChildren();
+      viewport.classList.remove('is-zoomed');
+      zoom.setAttribute('aria-pressed', 'false');
+      zoom.hidden = true;
       preview.classList.remove('is-playing');
       button.textContent = playLabel;
       return;
@@ -321,7 +336,9 @@ function showVideo(preview, offer, {
     frame.allowFullscreen = true;
     preview.querySelector('model-viewer')?.pause?.();
     preview.classList.add('is-playing');
-    controls.before(frame);
+    viewport.append(frame);
+    controls.after(viewport);
+    zoom.hidden = false;
     button.textContent = 'Cerrar vídeo';
     frame.focus();
   });
