@@ -1,19 +1,53 @@
 const modelViewerUrl = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js';
 
-const winterBundleImage = 'https://cdn.source.gs/fortnite/img/shop/1WBbPlOP5I6oRAitD-ZJ9eDNifIJGLxQ8CeYKGYllfw-512.webp';
+const mediaOrigin = 'https://cdn.fn-api.cc';
+const mediaEndpoint = 'https://prod.fn-api.cc/v1/cosmetics/br/';
+const doubleAgentIds = new Set([
+  'cid_786_athena_commando_f_cavalrybandit_ghost',
+  'cid_787_athena_commando_m_heist_ghost',
+  'cid_788_athena_commando_m_mastermind_ghost',
+]);
 
 const verifiedMedia = new Map([
   ['fn:item:EID_DailyDose', { youtubeId: '-_kVDqap08I' }],
   ['fn:item:EID_NewMoon', { youtubeId: 'Ec5l7UUHlzQ' }],
   ['fn:item:EID_PeonyPizza', { youtubeId: 'dvOvdX2TTqg' }],
-  ['fn:item:Character_FrigidPoppet', { fullOutfitImage: winterBundleImage }],
-  ['fn:item:Character_SnowyPeas', { fullOutfitImage: winterBundleImage }],
 ]);
 
 let viewerModule;
 
 export function mediaForOffer(offer) {
   return verifiedMedia.get(offer.id) ?? {};
+}
+
+export function hasCatalogMedia(offer) {
+  return ['Outfit', 'Emote'].includes(offer.type) && /^fn:item:[a-z0-9_]+$/i.test(offer.id);
+}
+
+export async function lookupCatalogMedia(offer, signal) {
+  const id = offer.id.slice('fn:item:'.length).toLowerCase();
+  const response = await fetch(mediaEndpoint + encodeURIComponent(id), {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(7_000)]),
+  });
+  if (!response.ok) throw new Error('No se pudo consultar la vista del artículo');
+
+  const { data } = await response.json();
+  if (data?.id?.toLowerCase() !== id) return {};
+
+  const outfitImage = offer.type === 'Outfit' && data.images?.render === `${mediaOrigin}/renders/${id}.png`
+    ? data.images.render
+    : undefined;
+  const videos = data.media?.source === 'itemshop' ? Object.values(data.media.video ?? {}) : [];
+  const videoUrls = [id, id + '_f', id + '_m'].map(folder => `${mediaOrigin}/media/video/${folder}/`);
+  const files = videos.filter(url => typeof url === 'string' && /\/turntable-\d+x\d+\.(webm|mp4)$/.test(url));
+  const videoSources = files.filter(url => videoUrls.some(prefix => url.startsWith(prefix)
+    && !url.slice(prefix.length).includes('/')));
+  const bundleVideoSources = doubleAgentIds.has(id)
+    ? files.filter(url => url === `${mediaOrigin}/media/video/b_duallegends/turntable-1260x1260.mp4`
+      || url === `${mediaOrigin}/media/video/b_duallegends/turntable-1260x1260.webm`)
+    : [];
+
+  return { outfitImage, videoSources, bundleVideoSources };
 }
 
 function showModel(preview, offer, { modelUrl, animationName }) {
@@ -47,7 +81,6 @@ function showModel(preview, offer, { modelUrl, animationName }) {
     viewer.hidden = false;
     message.hidden = true;
     preview.querySelector('.preview-image')?.remove();
-    preview.querySelector('.image-caption')?.remove();
 
     if (animationName && viewer.availableAnimations.includes(animationName)) {
       viewer.animationName = animationName;
@@ -112,14 +145,90 @@ function showVideo(preview, offer, youtubeId) {
   preview.append(controls);
 }
 
-export function renderOfferMedia(preview, offer, media = mediaForOffer(offer)) {
+function showCatalogVideo(preview, offer, media) {
+  const group = !media.videoSources?.length;
+  const sources = [...(group ? media.bundleVideoSources : media.videoSources)]
+    .sort((a, b) => Number(b.endsWith('.webm')) - Number(a.endsWith('.webm')));
+  const controls = document.createElement('div');
+  controls.className = 'preview-controls';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'button';
+  const playLabel = group ? 'Reproducir vídeo del lote' : 'Reproducir vídeo';
+  button.textContent = playLabel;
+  const source = document.createElement('a');
+  source.href = 'https://fn-api.cc/';
+  source.target = '_blank';
+  source.rel = 'noopener noreferrer';
+  source.textContent = 'Vídeo vía FN Api';
+  controls.append(button, source);
+
+  if (media.youtubeId) {
+    const link = document.createElement('a');
+    link.href = `https://www.youtube.com/watch?v=${media.youtubeId}`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Ver vídeo oficial en YouTube';
+    controls.append(link);
+  }
+
+  button.addEventListener('click', () => {
+    const currentVideo = preview.querySelector('video');
+    if (currentVideo) {
+      currentVideo.pause();
+      currentVideo.remove();
+      preview.classList.remove('is-playing');
+      button.textContent = playLabel;
+      return;
+    }
+
+    const player = document.createElement('video');
+    player.className = 'preview-video';
+    player.controls = true;
+    player.playsInline = true;
+    player.preload = 'metadata';
+    player.setAttribute('aria-label', group ? `Vídeo del lote de ${offer.name}` : `Vídeo de ${offer.name}`);
+    const showError = () => {
+      if (!player.isConnected) return;
+      player.remove();
+      preview.classList.remove('is-playing');
+      controls.remove();
+      if (media.youtubeId) {
+        showVideo(preview, offer, media.youtubeId);
+      } else {
+        const message = document.createElement('p');
+        message.className = 'preview-status';
+        message.textContent = 'No se pudo cargar el vídeo.';
+        preview.append(message);
+      }
+    };
+    player.addEventListener('error', showError, { once: true });
+    for (const [index, src] of sources.entries()) {
+      const source = document.createElement('source');
+      source.src = src;
+      source.type = src.endsWith('.webm') ? 'video/webm' : 'video/mp4';
+      if (index === sources.length - 1) source.addEventListener('error', showError, { once: true });
+      player.append(source);
+    }
+
+    preview.querySelector('model-viewer')?.pause?.();
+    preview.classList.add('is-playing');
+    controls.before(player);
+    button.textContent = 'Cerrar vídeo';
+    player.play().catch(() => { /* The native controls allow manual playback. */ });
+  });
+
+  preview.append(controls);
+}
+
+export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), loading = false) {
   preview.replaceChildren();
   preview.classList.remove('is-playing');
 
   // Outfit renders from the catalog may be portraits. The shop image often shows more of the outfit.
   const isOutfit = offer.type === 'Outfit';
   const images = [...new Set(isOutfit
-    ? [media.fullOutfitImage, offer.thumbnail, offer.renderImage]
+    ? [media.outfitImage, offer.thumbnail, offer.renderImage]
     : [offer.renderImage, offer.thumbnail])].filter(Boolean);
   if (images.length) {
     const image = document.createElement('img');
@@ -131,29 +240,25 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer)) {
       if (next) {
         image.src = next;
         image.alt = offer.name;
-        preview.querySelector('.image-caption')?.remove();
-      } else {
+          } else {
         image.remove();
       }
     });
     image.src = images[0];
     preview.append(image);
-    if (media.fullOutfitImage && image.getAttribute('src') === media.fullOutfitImage) {
-      image.alt = `${offer.name} en la imagen del lote`;
-      const caption = document.createElement('p');
-      caption.className = 'preview-status image-caption';
-      caption.textContent = 'Vista de cuerpo entero en la imagen del lote.';
-      preview.append(caption);
-    }
   }
 
   if (media.modelUrl) showModel(preview, offer, media);
-  if (media.youtubeId) showVideo(preview, offer, media.youtubeId);
+  if (media.videoSources?.length || media.bundleVideoSources?.length) {
+    showCatalogVideo(preview, offer, media);
+  } else if (media.youtubeId) {
+    showVideo(preview, offer, media.youtubeId);
+  }
 
-  if (!media.modelUrl && !media.youtubeId) {
+  if (!media.modelUrl && !media.youtubeId && !media.videoSources?.length && !media.bundleVideoSources?.length) {
     const message = document.createElement('p');
     message.className = 'preview-status';
-    message.textContent = 'Vista 3D y vídeo no disponibles.';
+    message.textContent = loading ? 'Buscando vídeo del artículo…' : 'Vista 3D y vídeo no disponibles.';
     preview.append(message);
   }
 }

@@ -149,11 +149,11 @@ dialog::backdrop { background: #050d2be0; }
 .preview-stage { min-height: 6rem; display: grid; align-items: center; }
 .preview-stage model-viewer { width: 100%; height: clamp(14rem, 47svh, 28rem); }
 .preview-status { padding: .25rem .8rem; color: var(--muted); font-size: .83rem; }
-.preview-video { display: block; width: 100%; height: clamp(17rem, 65svh, 42rem); border: 0; background: #070a13; }
+.preview-video { display: block; width: 100%; height: clamp(17rem, 65svh, 42rem); object-fit: contain; border: 0; background: #070a13; }
 .preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: 0 .8rem; }
 .preview-controls a { font-size: .85rem; }
 .offer-preview > .button { justify-self: start; margin-inline: .8rem; }
-.offer-preview.is-playing > :is(.preview-image, .preview-stage, .button, .image-caption) { display: none; }
+.offer-preview.is-playing > :is(.preview-image, .preview-stage, .button) { display: none; }
 .detail-body { padding: .85rem; }
 .detail-body h2 { font: 900 clamp(2rem, 6vw, 3.25rem)/1 var(--display); overflow-wrap: anywhere; }
 .offer-type { color: var(--focus); font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }

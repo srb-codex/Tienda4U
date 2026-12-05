@@ -1,5 +1,5 @@
 import { normalizeCatalog, SHOP_URL } from './catalog-contract.mjs';
-import { mediaForOffer, renderOfferMedia } from './offer-media.mjs';
+import { hasCatalogMedia, lookupCatalogMedia, mediaForOffer, renderOfferMedia } from './offer-media.mjs';
 import { offersEnteredOn, recentEntryDates } from './entry-dates.mjs';
 
 const usesPublicCatalog = document.documentElement.dataset.catalogSource === 'public';
@@ -38,6 +38,7 @@ const numberFormat = new Intl.NumberFormat('es');
 let catalog;
 let loading = false;
 let previousToday;
+let mediaRequest;
 
 function typeLabel(type) {
   return labels.get(type) ?? type ?? 'Tipo sin especificar';
@@ -73,7 +74,19 @@ function openOffer(offer) {
   document.querySelector('#offer-entry').textContent = formatDate(offer.enteredAt);
   document.querySelector('#offer-exit').textContent = formatDate(offer.leavesAt);
   detail.showModal();
-  renderOfferMedia(offerPreview, offer);
+  mediaRequest?.abort();
+  const localMedia = mediaForOffer(offer);
+  const hasLookup = hasCatalogMedia(offer);
+  renderOfferMedia(offerPreview, offer, localMedia, hasLookup);
+  if (!hasLookup) return;
+
+  const request = new AbortController();
+  mediaRequest = request;
+  lookupCatalogMedia(offer, request.signal).catch(() => ({})).then(media => {
+    if (!request.signal.aborted && detail.open && !offerPreview.classList.contains('is-playing')) {
+      renderOfferMedia(offerPreview, offer, { ...localMedia, ...media });
+    }
+  });
 }
 
 function createCard(offer) {
@@ -232,7 +245,10 @@ showStore.addEventListener('click', () => switchView('Tienda'));
 showNew.addEventListener('click', () => switchView('Nuevo'));
 retry.addEventListener('click', loadCatalog);
 detail.addEventListener('close', () => {
-  if (!detail.open) offerPreview.replaceChildren();
+  if (!detail.open) {
+    mediaRequest?.abort();
+    offerPreview.replaceChildren();
+  }
 });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
