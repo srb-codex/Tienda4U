@@ -41,6 +41,6 @@ Sustituir en la ficha del artículo la fecha de salida prevista por un contador 
 - Compactación de la ficha modal (`#offer-detail`): `.detail-head` en fila (título + precio), alturas reducidas de `.preview-image` (`clamp(10.5rem, 32dvh, 21rem)`) y `.preview-outfit` (`clamp(12.5rem, 37dvh, 23rem)`), `#offer-exit` en `--accent`, y `Vía Fortnite-API` en `app/offer-media.mjs`; `node --check`, 14 pruebas unitarias y `scripts/build-pages.mjs` pasados después del ajuste.
 - `rsc risk`: not executed (`rsc` CLI no disponible en `PATH`).
 
-## Next
+## Estado actual
 
-Revisar los cambios en `http://127.0.0.1:8780/` y confirmar si preparamos el commit en `feat/tienda-fortnite-ios` y la publicación en GitHub Pages.
+El filtro y el contador están publicados. El contador cambia a «Finalizada» al vencer la oferta. La suite de Pages incluye las pruebas de fechas. [Estado de la versión publicada](../sdd/plans/tienda-fortnite-ios.md#comportamiento-publicado-y-verificación).

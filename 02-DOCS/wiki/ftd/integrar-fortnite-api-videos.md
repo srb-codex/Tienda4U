@@ -38,6 +38,6 @@ Sustituir los clips giratorios de `fn-api.cc` como primera opción en la aplicac
   - `GET /store.css` -> `200` (contiene `preview-video-embed`)
 - `rsc risk`: not executed (`rsc` CLI no disponible en `PATH`).
 
-## Next
+## Estado actual
 
-Probar la app principal en `http://127.0.0.1:8780/` con trajes, gestos, lotes, picos, mochilas y pistas musicales, y decidir si añadir también el enlace externo a `Fortnite.GG` para artículos sin vídeo o preparar la publicación en GitHub Pages.
+La integración está publicada. Alpine Lexa conserva sus medios verificados. Los controles quedan debajo del reproductor y la ficha carece de enlaces externos a YouTube. [Estado de la versión publicada](../sdd/plans/tienda-fortnite-ios.md#comportamiento-publicado-y-verificación).

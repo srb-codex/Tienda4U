@@ -11,6 +11,8 @@ status: draft
 
 # Visualizador de la tienda de Fortnite para iOS
 
+Comportamiento actualizado con la [versión publicada en GitHub Pages](https://srb-codex.github.io/Tienda4U/) del commit `33970d2`.
+
 ## Problema y motivo
 
 Quien consulta la tienda de Fortnite en un iPhone quiere saber qué hay disponible, cuándo entró cada artículo y cuándo está previsto que salga. También quiere ver cuáles de los artículos disponibles llegaron en un día concreto.
@@ -41,15 +43,15 @@ Personas que quieren consultar la tienda de Fortnite desde el iPhone.
 
 ## Qué puede hacer el usuario
 
-Abrir la app desde su enlace en Safari y añadirla a la pantalla de inicio del iPhone. Abrir y cerrar categorías en **Tienda**, filtrar por tipo, seleccionar una fecha en **Nuevo** y abrir la ficha desde cualquiera de las dos pestañas. En la ficha se puede girar y acercar el modelo 3D disponible, o ver un vídeo del artículo si falta el modelo. Los gestos se muestran en movimiento mediante una animación 3D o un vídeo oficial.
+Abrir la app desde su enlace en Safari y añadirla a la pantalla de inicio del iPhone. Abrir y cerrar categorías en **Tienda**, filtrar por tipo y por salida en menos de 24 horas, seleccionar una fecha en **Nuevo** y abrir la ficha desde cualquiera de las dos pestañas. En la ficha se puede girar y acercar el modelo 3D disponible, o ver un vídeo del artículo si falta el modelo. Los gestos se muestran en movimiento mediante una animación 3D o un vídeo oficial.
 
 ## Qué resultado obtiene
 
 | Vista | Contenido |
 | --- | --- |
-| Tienda | Es la primera pestaña. Muestra las categorías activas de la tienda. Cada categoría desplegada muestra las miniaturas de sus artículos. |
+| Tienda | Es la primera pestaña. Muestra las categorías activas de la tienda. Las categorías empiezan plegadas. Cada categoría desplegada muestra las miniaturas de sus artículos. |
 | Nuevo | Lista de miniaturas de las ofertas activas en Tienda cuya fecha de entrada coincide con el día seleccionado. |
-| Ficha | Vista del artículo completo mediante un modelo 3D o, si falta, un vídeo. Movimiento para los gestos mediante animación 3D o vídeo oficial. También muestra nombre, tipo, precio en paVos y fechas de entrada y salida prevista. |
+| Ficha | Vista del artículo completo mediante un modelo 3D o, si falta, un vídeo. Movimiento para los gestos mediante animación 3D o vídeo oficial. Presenta nombre, tipo y precio con el icono de paVos. Al pie muestra «Entró» a la izquierda y «Tiempo restante» con la fecha de salida prevista a la derecha. |
 
 ## Qué debe respetar
 
@@ -63,11 +65,13 @@ En un iPhone, abrir el enlace HTTPS en Safari, añadir la app a la pantalla de i
 
 ## Comportamiento
 
-- En **Tienda**, el filtro se aplica por tipo de artículo. Las secciones con coincidencias conservan su agrupación. «Todos» vuelve a mostrar la rotación completa.
+- En **Tienda**, el filtro se aplica por tipo de artículo. Las secciones con coincidencias conservan su agrupación. «Todos» quita el filtro de tipo. El filtro «Se va hoy (< 24 h)» se combina con él y muestra ofertas con salida futura en menos de 24 horas.
 - **Nuevo** permite elegir entre hoy y los seis días naturales anteriores, según el calendario local del iPhone. Hoy es la selección por defecto. El filtro usa la misma rotación actual que Tienda y compara la fecha de entrada de cada oferta en la zona horaria del iPhone. Si no hay coincidencias, muestra «No hay artículos disponibles que entraran ese día». Las ofertas con fecha de entrada desconocida siguen visibles en Tienda.
-- Si falta alguna fecha de la ficha, se muestra «Fecha no disponible».
+- Si falta una fecha, la ficha muestra «Fecha no disponible». El contador pasa a «Finalizada» al llegar la salida prevista.
 - Cuando hay modelo 3D, el visor encuadra el artículo entero al abrir. Girar permite verlo desde distintos ángulos y acercar permite inspeccionar sus detalles. El visor conserva la geometría, los materiales y las texturas de la versión de mayor calidad disponible para la app.
 - Si falta el modelo, la ficha puede reproducir un vídeo que muestre el artículo completo y con detalle. Para un gesto, si falta el modelo o su animación, la ficha puede reproducir un vídeo oficial que muestre el movimiento. Cuando existe animación 3D, se ve al personaje de cuerpo entero y el gesto se puede repetir.
+
+- Los vídeos se reproducen dentro de la ficha. Los controles de vídeo con iconos quedan debajo del reproductor activo, también al usar la lupa. La opción de vídeo alternativo, cuando procede, aparece tras abrir el reproductor. Si faltan tanto el modelo como el vídeo, se muestra la imagen disponible sin un aviso de ausencia de medios.
 
 ## Criterios de aceptación
 
@@ -76,12 +80,16 @@ En un iPhone, abrir el enlace HTTPS en Safari, añadir la app a la pantalla de i
 3. Al filtrar por Gesto, aparecen los gestos en sus secciones y se ocultan las secciones sin coincidencias.
 4. Al abrir **Nuevo** por primera vez, aparece seleccionada la fecha local de hoy y aparecen solo las ofertas activas que entraron ese día.
 5. Al seleccionar un día pasado, aparecen las ofertas activas que entraron ese día. Si una actualización de Tienda retira una de esas ofertas, su miniatura desaparece también de Nuevo.
-6. Al tocar una miniatura desde cualquiera de las dos pestañas, la ficha muestra el tipo, el precio en paVos y ambas fechas. Si falta una fecha, la ficha muestra «Fecha no disponible».
+6. Al tocar una miniatura desde cualquiera de las dos pestañas, la ficha muestra el tipo, el precio con el icono de paVos y, al pie, ambas fechas y el contador de salida. Si falta una fecha, la ficha muestra «Fecha no disponible».
 7. El selector de **Nuevo** permite elegir hoy y los seis días anteriores. Los días futuros y los anteriores a ese rango quedan fuera del selector.
 8. Si ninguna oferta activa coincide con el día seleccionado, Nuevo muestra «No hay artículos disponibles que entraran ese día».
 9. Si el artículo tiene modelo 3D, este aparece entero y se puede girar y acercar. Si falta el modelo y hay un vídeo disponible, la ficha permite reproducirlo y ver el artículo completo con detalle.
 10. Si el gesto tiene animación 3D, se ve al personaje de cuerpo entero durante la animación completa y se puede repetir. Si falta el modelo o la animación y hay vídeo oficial, la ficha permite reproducirlo para ver el movimiento.
 11. En un iPhone, el enlace HTTPS abre la app en Safari. Al añadirla a la pantalla de inicio y tocar el icono, se abre **Tienda** y se puede navegar a **Nuevo** y a la ficha.
+
+12. El filtro «Se va hoy (< 24 h)» se combina con el tipo, excluye ofertas ya finalizadas o sin fecha de salida y actualiza la lista cuando una oferta cruza el límite.
+13. Si se alcanza la salida prevista con la ficha abierta, el contador cambia a «Finalizada».
+14. Al abrir un vídeo, los iconos quedan debajo del reproductor, con y sin zoom. La ficha carece de enlaces externos a YouTube. Al cerrar el vídeo, vuelve a mostrarse la imagen.
 
 ## Validación de datos
 
@@ -121,5 +129,5 @@ La búsqueda no identificó una API pública de modelos que cubra la rotación d
 
 - **Decisión confirmada** — Nuevo filtra la tienda actual por fecha de entrada. Las dos pestañas funcionan con la rotación actual desde la primera consulta.
 - **Suposición tomada** — Los días se calculan según el calendario local del iPhone. Se propuso al definir el filtro Hoy. Si se usa el día de la rotación, pueden cambiar los resultados cerca de medianoche.
-- **Pregunta abierta** — Qué cobertura de modelos y animaciones se puede conseguir para la rotación actual y qué comportamiento aprobar si un artículo carece tanto de un modelo 3D como de un vídeo apto para la ficha.
-- **Decisión diferida** — Estado inicial de las categorías y referencia visual de las pantallas.
+- **Pregunta abierta** — Qué cobertura de modelos y animaciones 3D de Fortnite se puede conseguir para el catálogo real.
+- **Decisión confirmada** — Las categorías abren plegadas. Cuando faltan los medios de reproducción se muestra la imagen disponible.

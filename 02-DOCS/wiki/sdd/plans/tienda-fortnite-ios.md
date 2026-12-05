@@ -2,6 +2,8 @@
 
 [Especificación funcional](../specs/tienda-fortnite-ios.md)
 
+Versión de referencia publicada desde `main` en el commit `33970d2`. [Despliegue verificado](https://github.com/srb-codex/Tienda4U/actions/runs/47575264715).
+
 ## 0. Restricciones globales
 
 - Distribución por HTTPS e instalación desde Safari en iPhone. El desarrollo y la distribución deben poder realizarse desde Linux, sin Xcode ni App Store.
@@ -31,7 +33,7 @@ La decisión principal es usar una sola instantánea activa. Así las dos pesta�
 
 - **Catálogo actual**. Devuelve instante de actualización, secciones ordenadas y ofertas vigentes. Cada oferta conserva su identidad, tipo, nombre, miniatura, importe en paVos y fechas de entrada y salida prevista cuando existan. Conserva el identificador de cada cosmético asociado para enlazar sus medios. Distingue indisponibilidad de una respuesta válida vacía.
 - **Selector de Nuevo**. Recibe catálogo, fecha elegida y zona horaria del dispositivo. Devuelve ofertas activas con esa fecha local de entrada. Las fechas ausentes no coinciden con ningún día.
-- **Medios de ficha**. Devuelve referencias explícitas al modelo, su animación y el vídeo, con su fuente. Prefiere el 3D disponible. Si falta, permite un vídeo apto para la ficha. Un gesto sin animación puede usar un vídeo oficial. La ausencia de ambos recursos queda pendiente de decisión de producto.
+- **Medios de ficha**. Devuelve referencias explícitas al modelo, su animación y el vídeo, con su fuente. Prefiere el 3D disponible. Si falta, permite un vídeo apto para la ficha. Un gesto sin animación puede usar un vídeo oficial. Si faltan el modelo y el vídeo, la ficha muestra la imagen disponible.
 - **Instalación**. Manifiesto web con iconos, URL de arranque y modo independiente. Las consultas de la tienda necesitan la red. Una publicación fallida puede revertirse a la versión anterior del sitio.
 
 ## 4. Datos y flujo
@@ -67,7 +69,7 @@ La decisión principal es usar una sola instantánea activa. Así las dos pesta�
 | Rendimiento o reproducción en Safari | Un modelo tarda en abrir o un vídeo oficial restringe la reproducción | Cargar medios al abrir la ficha y comprobar los casos en un iPhone real. |
 | Cambio de fecha | La fecha UTC difiere del día local | Convertir con la zona del dispositivo y probar los límites del día. |
 
-El alojamiento concreto queda pendiente hasta comprobar cómo se compartirá la versión de prueba. La solución debe poder desplegarse desde Linux.
+El alojamiento publicado es GitHub Pages. El servidor Node queda disponible para desarrollo local.
 
 ## 8. Tareas
 
@@ -112,9 +114,9 @@ Las tareas se ejecutan en orden de dependencia. El nivel de riesgo de cada una q
 ### Evidencia de T006
 
 - La ficha compartida abre desde Tienda y Nuevo. Resuelve medios por identificador estable, usa la imagen de presentación del catálogo y carga el visor 3D solo si tiene un modelo asociado. Si existe animación, permite repetirla. Si existe vídeo oficial, lo carga al pulsar el botón y lo desmonta al cerrar la ficha.
-- Se registró el vídeo oficial de There She Goes. Chromium confirmó que la ficha abre, que el reproductor oficial se inicializa dentro de ella y que se retira al cerrarla. Existe un enlace directo a YouTube. El usuario confirmó la reproducción del vídeo en la ficha desde su iPhone después de la publicación.
+- Se registró el vídeo oficial de There She Goes. Chromium confirmó que la ficha abre, que el reproductor oficial se inicializa dentro de ella y que se retira al cerrarla. La ficha actual integra el vídeo sin enlaces externos a YouTube. El usuario confirmó la reproducción del vídeo en la ficha desde su iPhone después de la publicación.
 - El visor integrado cargó RobotExpressive (CC0) y avanzó su animación en Chromium como prueba controlada. Sigue pendiente verificar una fuente de modelos de Fortnite para incluirlos en el catálogo real.
-- Para los artículos sin modelo ni vídeo verificado, se muestra la imagen de presentación o la miniatura disponible y se informa de la falta de vista 3D y vídeo. Esta es la solución provisional aplicada en la primera integración.
+- Para los artículos sin modelo ni vídeo verificado, se muestra la imagen de presentación o la miniatura disponible sin un aviso de ausencia de medios.
 
 ### Evidencia de T007
 
@@ -126,8 +128,16 @@ Las tareas se ejecutan en orden de dependencia. El nivel de riesgo de cada una q
 
 - GitHub Pages sirve la versión estática bajo `/Tienda4U/`. La compilación cambia el origen del catálogo a la API pública de itemshop.gg y reutiliza el mismo contrato que el servidor Node local. La API respondió 200 con CORS abierto para el origen de GitHub Pages.
 - El manifiesto y los archivos de la interfaz usan rutas relativas al sitio. Chromium verificó el catálogo real de 29 secciones, Nuevo, la apertura de la ficha, los iconos y la instalabilidad en una copia estática local bajo `/Tienda4U/` y en la versión Node en la raíz.
-- `node scripts/build-pages.mjs <directorio nuevo>` prepara solo los archivos de la PWA. El flujo manual en `.github/workflows/pages.yml` ejecuta la prueba del catálogo, empaqueta la versión estática y permite publicar el artefacto con GitHub Actions. Se publicó el commit `50cbf0a` desde `main` en la [ejecución 47545695663](https://github.com/srb-codex/Tienda4U/actions/runs/47545695663). El usuario confirmó que la [PWA publicada](https://srb-codex.github.io/Tienda4U/) abre Tienda desde el icono del iPhone, permite entrar en Nuevo y reproduce el vídeo oficial dentro de la ficha.
+- `node scripts/build-pages.mjs <directorio nuevo>` prepara solo los archivos de la PWA. El flujo manual en `.github/workflows/pages.yml` ejecuta `node --test server/*.test.mjs`, empaqueta la versión estática y permite publicar el artefacto con GitHub Actions. Se publicó el commit `50cbf0a` desde `main` en la [ejecución 47545695663](https://github.com/srb-codex/Tienda4U/actions/runs/47545695663). El usuario confirmó que la [PWA publicada](https://srb-codex.github.io/Tienda4U/) abre Tienda desde el icono del iPhone, permite entrar en Nuevo y reproduce el vídeo oficial dentro de la ficha.
 
 ### Cobertura de vídeos para la rotación del 5 de diciembre
 
-La [API de cosméticos de FN Api](https://fn-api.cc/docs) se consulta al abrir la ficha de un traje o gesto. La imagen individual de Alpine Lexa mide 1024 × 1024 y muestra el traje de cuerpo entero. El cruce por identificador localizó vídeo individual para 74 de 77 trajes y los 34 gestos. Los tres trajes Double Agent comparten un vídeo del lote, identificado explícitamente como tal. Se verificó en Chromium la reproducción del vídeo de Alpine Lexa y del gesto There She Goes. La comprobación de navegación y reproducción en Safari sigue pendiente para esta actualización.
+La [API de cosméticos de FN Api](https://fn-api.cc/docs) se consulta al abrir la ficha de un traje o gesto. La imagen individual de Alpine Lexa mide 1024 × 1024 y muestra el traje de cuerpo entero. El cruce por identificador localizó vídeo individual para 74 de 77 trajes y los 34 gestos. Los tres trajes Double Agent comparten un vídeo del lote, identificado explícitamente como tal. Se verificó en Chromium la reproducción del vídeo de Alpine Lexa y del gesto There She Goes. Es una medición de aquella rotación. La selección de medios publicada se describe a continuación.
+
+
+### Comportamiento publicado y verificación
+
+- **Catálogo.** GitHub Pages consulta itemshop.gg desde el navegador. Node sirve el mismo contrato mediante `/api/catalog` en local. Tienda combina tipo y salida en menos de 24 horas. Nuevo filtra la rotación activa por fecha de entrada local. El temporizador de la ficha programa una actualización al vencer la oferta.
+- **Vídeo.** Fortnite-API proporciona la primera opción para los tipos compatibles. En los lotes se muestra el vídeo de un componente identificado. FN Api aporta respaldo nativo para trajes y gestos cuando falta el vídeo principal o cuando se elige buscar otro. Alpine Lexa conserva la imagen individual y la demostración verificadas. Los controles quedan debajo del vídeo, con y sin zoom. La ficha carece de enlaces externos a YouTube.
+- **Despliegue.** La compilación de Pages publica CSS y JavaScript, incluidas sus dependencias, en una ruta que cambia con su contenido. Se verificó que el HTML público referencia esa ruta y que el módulo servido coloca los controles debajo del vídeo principal.
+- **Pruebas.** Pasaron 18 pruebas de catálogo, fechas y selección de medios. El usuario confirmó en iPhone la instalación desde Safari, la imagen y el vídeo de Alpine Lexa y la posición de los controles del vídeo principal. El visor 3D se probó con un modelo de demostración en Chromium. La cobertura de modelos 3D reales sigue pendiente.

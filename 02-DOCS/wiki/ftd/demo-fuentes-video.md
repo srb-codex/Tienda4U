@@ -40,6 +40,6 @@ Crear una demo comparativa aislada para el traje Chilly (`Character_SnowyPeas`) 
   - Cobertura de `showcaseVideo` en la muestra de 6 gestos (`EID_DailyDose`, `EID_NewMoon`, `EID_PeonyPizza`, `EID_Tangle`, `EID_Shades`, `EID_ShoeShine`): 6 de 6 tienen vídeo en ambas APIs.
 - `rsc risk`: not executed (`rsc` CLI no disponible en `PATH`).
 
-## Next
+## Estado actual
 
-Demo temporal retirada (`prototype/video-demo.*` eliminados y rutas `/demo/videos*` revertidas en `server/index.mjs`) tras integrar `fortnite-api.com` en `app/offer-media.mjs` (seguimiento en `02-DOCS/wiki/ftd/integrar-fortnite-api-videos.md`).
+La demo temporal se retiró tras la integración de Fortnite-API. Los resultados se conservan como evidencia de la comparación. [Integración de vídeos](integrar-fortnite-api-videos.md).
