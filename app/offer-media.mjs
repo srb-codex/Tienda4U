@@ -264,11 +264,20 @@ function showModel(preview, offer, { modelUrl, animationName }) {
   }, showError);
 }
 
+function labelButton(button, label) {
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+
+function setPlaybackButton(button, playLabel, playing) {
+  button.classList.toggle('is-playing', playing);
+  labelButton(button, playing ? 'Cerrar vídeo' : playLabel);
+}
+
 function showVideo(preview, offer, {
   youtubeId,
   youtubeAuthor,
   playLabel: customPlayLabel,
-  officialYoutubeId,
   loadAlternate,
 }) {
   const playLabel = customPlayLabel ?? (youtubeAuthor ? 'Reproducir vídeo del traje' : 'Reproducir vídeo oficial');
@@ -276,8 +285,8 @@ function showVideo(preview, offer, {
   controls.className = 'preview-controls';
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'button';
-  button.textContent = playLabel;
+  button.className = 'button preview-play';
+  setPlaybackButton(button, playLabel, false);
   const viewport = document.createElement('div');
   viewport.className = 'preview-youtube';
   const zoom = document.createElement('button');
@@ -287,27 +296,25 @@ function showVideo(preview, offer, {
   zoom.setAttribute('aria-pressed', 'false');
   controls.append(button, zoom);
 
-  const watchLink = document.createElement('a');
-  watchLink.href = `https://www.youtube.com/watch?v=${youtubeId}`;
-  watchLink.target = '_blank';
-  watchLink.rel = 'noopener noreferrer';
-  watchLink.textContent = 'Abrir en YouTube';
-  controls.append(watchLink);
-
+  const alternate = document.createElement('button');
   if (loadAlternate) {
-    const alternate = document.createElement('button');
     alternate.type = 'button';
-    alternate.className = 'button';
-    alternate.textContent = 'Buscar vídeo alternativo';
+    alternate.className = 'button preview-alternate';
+    alternate.hidden = true;
+    labelButton(alternate, 'Buscar vídeo alternativo');
     alternate.addEventListener('click', async () => {
       alternate.disabled = true;
-      alternate.textContent = 'Buscando vídeo alternativo…';
+      labelButton(alternate, 'Buscando vídeo alternativo…');
       const fallback = await loadAlternate().catch(() => ({}));
       if (!controls.isConnected) return;
+      alternate.disabled = false;
+      labelButton(alternate, 'Buscar vídeo alternativo');
+      if (!viewport.isConnected) return;
+
       if (!fallback.videoSources?.length && !fallback.bundleVideoSources?.length) {
         const status = document.createElement('span');
         status.setAttribute('role', 'status');
-        status.textContent = 'Prueba el enlace a YouTube.';
+        status.textContent = 'No se encontró un vídeo alternativo.';
         alternate.replaceWith(status);
         return;
       }
@@ -316,15 +323,6 @@ function showVideo(preview, offer, {
       preview.querySelector('.preview-controls button')?.focus();
     });
     controls.append(alternate);
-  }
-
-  if (officialYoutubeId) {
-    const officialLink = document.createElement('a');
-    officialLink.href = `https://www.youtube.com/watch?v=${officialYoutubeId}`;
-    officialLink.target = '_blank';
-    officialLink.rel = 'noopener noreferrer';
-    officialLink.textContent = 'Ver vídeo oficial en YouTube';
-    controls.append(officialLink);
   }
 
   function setZoom(zoomed) {
@@ -347,7 +345,8 @@ function showVideo(preview, offer, {
     viewport.append(frame);
     controls.after(viewport);
     zoom.setAttribute('aria-label', 'Ampliar la mitad derecha del vídeo');
-    button.textContent = 'Cerrar vídeo';
+    alternate.hidden = false;
+    setPlaybackButton(button, playLabel, true);
     if (!zoomed) frame.focus();
   }
 
@@ -359,10 +358,11 @@ function showVideo(preview, offer, {
 
     viewport.remove();
     viewport.replaceChildren();
+    alternate.hidden = true;
     setZoom(false);
     zoom.setAttribute('aria-label', 'Reproducir con zoom en la mitad derecha');
     preview.classList.remove('is-playing');
-    button.textContent = playLabel;
+    setPlaybackButton(button, playLabel, false);
   });
 
   zoom.addEventListener('click', () => {
@@ -384,9 +384,9 @@ function showCatalogVideo(preview, offer, media) {
   controls.className = 'preview-controls';
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'button';
+  button.className = 'button preview-play';
   const playLabel = group ? 'Reproducir vídeo del lote' : 'Reproducir vídeo';
-  button.textContent = playLabel;
+  setPlaybackButton(button, playLabel, false);
   const source = document.createElement('a');
   source.href = 'https://fn-api.cc/';
   source.target = '_blank';
@@ -394,22 +394,13 @@ function showCatalogVideo(preview, offer, media) {
   source.textContent = 'Vídeo vía FN Api';
   controls.append(button, source);
 
-  if (media.youtubeId) {
-    const link = document.createElement('a');
-    link.href = `https://www.youtube.com/watch?v=${media.youtubeId}`;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = media.playLabel ? 'Abrir en YouTube' : 'Ver vídeo oficial en YouTube';
-    controls.append(link);
-  }
-
   button.addEventListener('click', () => {
     const currentVideo = preview.querySelector('video');
     if (currentVideo) {
       currentVideo.pause();
       currentVideo.remove();
       preview.classList.remove('is-playing');
-      button.textContent = playLabel;
+      setPlaybackButton(button, playLabel, false);
       return;
     }
 
@@ -445,7 +436,7 @@ function showCatalogVideo(preview, offer, media) {
     preview.querySelector('model-viewer')?.pause?.();
     preview.classList.add('is-playing');
     controls.before(player);
-    button.textContent = 'Cerrar vídeo';
+    setPlaybackButton(button, playLabel, true);
     player.play().catch(() => { /* The native controls allow manual playback. */ });
   });
 
@@ -486,14 +477,11 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), l
         ? async () => ({
           outfitImage: media.outfitImage,
           youtubeId: media.showcaseVideoId,
-          playLabel: 'Reproducir vídeo en YouTube',
+          playLabel: 'Reproducir vídeo original',
           ...await fetchFnApiFallback(offer.id.slice('fn:item:'.length), offer.type),
         })
         : undefined,
       playLabel: media.showcaseItemName ? `Reproducir vídeo (${media.showcaseItemName})` : 'Reproducir vídeo',
-      officialYoutubeId: media.youtubeId && !media.youtubeAuthor && media.youtubeId !== media.showcaseVideoId
-        ? media.youtubeId
-        : undefined,
     });
   } else if (media.videoSources?.length || media.bundleVideoSources?.length) {
     showCatalogVideo(preview, offer, media);

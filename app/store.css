@@ -266,3 +266,31 @@ dd { margin: 0; font-weight: 650; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 [hidden] { display: none !important; }
+
+.preview-play,
+.preview-alternate {
+  display: grid;
+  width: 44px;
+  padding: 0;
+  place-items: center;
+}
+
+.preview-play::before {
+  content: "";
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-block: 8px solid transparent;
+  border-left: 13px solid currentColor;
+}
+
+.preview-play.is-playing::before {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  border: 0;
+  background: currentColor;
+}
+
+.preview-alternate::before { content: "↻"; font-size: 1.55rem; }
+.preview-alternate:disabled { opacity: .6; cursor: wait; }
