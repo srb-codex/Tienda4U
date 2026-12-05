@@ -266,8 +266,6 @@ function showVideo(preview, offer, {
   youtubeId,
   youtubeAuthor,
   playLabel: customPlayLabel,
-  sourceLabel,
-  sourceUrl,
   officialYoutubeId,
 }) {
   const playLabel = customPlayLabel ?? (youtubeAuthor ? 'Reproducir vídeo del traje' : 'Reproducir vídeo oficial');
@@ -284,22 +282,7 @@ function showVideo(preview, offer, {
   zoom.className = 'button preview-zoom';
   zoom.setAttribute('aria-label', 'Reproducir con zoom en la mitad derecha');
   zoom.setAttribute('aria-pressed', 'false');
-  const link = document.createElement('a');
-  link.href = `https://www.youtube.com/watch?v=${youtubeId}`;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.textContent = youtubeAuthor ? `Vídeo de ${youtubeAuthor} en YouTube` : 'Ver en YouTube';
-
-  controls.append(button, zoom, link);
-
-  if (sourceLabel && sourceUrl) {
-    const source = document.createElement('a');
-    source.href = sourceUrl;
-    source.target = '_blank';
-    source.rel = 'noopener noreferrer';
-    source.textContent = sourceLabel;
-    controls.append(source);
-  }
+  controls.append(button, zoom);
 
   if (officialYoutubeId) {
     const officialLink = document.createElement('a');
@@ -319,10 +302,9 @@ function showVideo(preview, offer, {
     const frame = document.createElement('iframe');
     frame.className = 'preview-video preview-video-embed';
     frame.title = youtubeAuthor ? `Vídeo de ${offer.name} por ${youtubeAuthor}` : `Vídeo de ${offer.name}`;
-    const params = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0' });
+    const params = new URLSearchParams({ autoplay: '1', playsinline: '1', controls: '0', fs: '0', rel: '0' });
     frame.src = `https://www.youtube-nocookie.com/embed/${youtubeId}?${params}`;
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    frame.allowFullscreen = true;
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
     preview.querySelector('model-viewer')?.pause?.();
     preview.classList.add('is-playing');
     setZoom(zoomed);
@@ -465,8 +447,6 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), l
     showVideo(preview, offer, {
       youtubeId: media.showcaseVideoId,
       playLabel: media.showcaseItemName ? `Reproducir vídeo (${media.showcaseItemName})` : 'Reproducir vídeo',
-      sourceLabel: 'Vía Fortnite-API',
-      sourceUrl: 'https://fortnite-api.com/',
       officialYoutubeId: media.youtubeId && !media.youtubeAuthor && media.youtubeId !== media.showcaseVideoId
         ? media.youtubeId
         : undefined,
