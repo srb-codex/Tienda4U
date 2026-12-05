@@ -343,7 +343,7 @@ function showVideo(preview, offer, {
     preview.classList.add('is-playing');
     setZoom(zoomed);
     viewport.append(frame);
-    controls.after(viewport);
+    controls.before(viewport);
     zoom.setAttribute('aria-label', 'Ampliar la mitad derecha del vídeo');
     alternate.hidden = false;
     setPlaybackButton(button, playLabel, true);
