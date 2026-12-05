@@ -1,7 +1,13 @@
 const modelViewerUrl = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js';
 
+const winterBundleImage = 'https://cdn.source.gs/fortnite/img/shop/1WBbPlOP5I6oRAitD-ZJ9eDNifIJGLxQ8CeYKGYllfw-512.webp';
+
 const verifiedMedia = new Map([
   ['fn:item:EID_DailyDose', { youtubeId: '-_kVDqap08I' }],
+  ['fn:item:EID_NewMoon', { youtubeId: 'Ec5l7UUHlzQ' }],
+  ['fn:item:EID_PeonyPizza', { youtubeId: 'dvOvdX2TTqg' }],
+  ['fn:item:Character_FrigidPoppet', { fullOutfitImage: winterBundleImage }],
+  ['fn:item:Character_SnowyPeas', { fullOutfitImage: winterBundleImage }],
 ]);
 
 let viewerModule;
@@ -41,6 +47,7 @@ function showModel(preview, offer, { modelUrl, animationName }) {
     viewer.hidden = false;
     message.hidden = true;
     preview.querySelector('.preview-image')?.remove();
+    preview.querySelector('.image-caption')?.remove();
 
     if (animationName && viewer.availableAnimations.includes(animationName)) {
       viewer.animationName = animationName;
@@ -71,7 +78,7 @@ function showVideo(preview, offer, youtubeId) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'button';
-  button.textContent = 'Cargar vídeo oficial';
+  button.textContent = 'Reproducir vídeo oficial';
   const link = document.createElement('a');
   link.href = `https://www.youtube.com/watch?v=${youtubeId}`;
   link.target = '_blank';
@@ -79,17 +86,27 @@ function showVideo(preview, offer, youtubeId) {
   link.textContent = 'Ver en YouTube';
 
   button.addEventListener('click', () => {
+    const currentVideo = preview.querySelector('.preview-video');
+    if (currentVideo) {
+      currentVideo.remove();
+      preview.classList.remove('is-playing');
+      button.textContent = 'Reproducir vídeo oficial';
+      return;
+    }
+
     const frame = document.createElement('iframe');
     frame.className = 'preview-video';
     frame.title = `Vídeo oficial de ${offer.name}`;
-    frame.src = `https://www.youtube-nocookie.com/embed/${youtubeId}`;
-    frame.allow = 'encrypted-media; picture-in-picture; fullscreen';
+    const params = new URLSearchParams({ autoplay: '1', controls: '0', playsinline: '1', rel: '0' });
+    frame.src = `https://www.youtube-nocookie.com/embed/${youtubeId}?${params}`;
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;
     preview.querySelector('model-viewer')?.pause?.();
+    preview.classList.add('is-playing');
     controls.before(frame);
-    button.remove();
+    button.textContent = 'Cerrar vídeo';
     frame.focus();
-  }, { once: true });
+  });
 
   controls.append(button, link);
   preview.append(controls);
@@ -97,22 +114,37 @@ function showVideo(preview, offer, youtubeId) {
 
 export function renderOfferMedia(preview, offer, media = mediaForOffer(offer)) {
   preview.replaceChildren();
+  preview.classList.remove('is-playing');
 
-  const imageUrl = offer.renderImage ?? offer.thumbnail;
-  if (imageUrl) {
+  // Outfit renders from the catalog may be portraits. The shop image often shows more of the outfit.
+  const isOutfit = offer.type === 'Outfit';
+  const images = [...new Set(isOutfit
+    ? [media.fullOutfitImage, offer.thumbnail, offer.renderImage]
+    : [offer.renderImage, offer.thumbnail])].filter(Boolean);
+  if (images.length) {
     const image = document.createElement('img');
-    image.className = 'preview-image';
-    image.alt = '';
+    image.className = isOutfit ? 'preview-image preview-outfit' : 'preview-image';
+    image.alt = offer.name;
     image.referrerPolicy = 'no-referrer';
     image.addEventListener('error', () => {
-      if (offer.thumbnail && image.src !== offer.thumbnail) {
-        image.src = offer.thumbnail;
+      const next = images[images.indexOf(image.getAttribute('src')) + 1];
+      if (next) {
+        image.src = next;
+        image.alt = offer.name;
+        preview.querySelector('.image-caption')?.remove();
       } else {
         image.remove();
       }
     });
-    image.src = imageUrl;
+    image.src = images[0];
     preview.append(image);
+    if (media.fullOutfitImage && image.getAttribute('src') === media.fullOutfitImage) {
+      image.alt = `${offer.name} en la imagen del lote`;
+      const caption = document.createElement('p');
+      caption.className = 'preview-status image-caption';
+      caption.textContent = 'Vista de cuerpo entero en la imagen del lote.';
+      preview.append(caption);
+    }
   }
 
   if (media.modelUrl) showModel(preview, offer, media);

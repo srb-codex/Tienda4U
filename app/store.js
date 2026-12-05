@@ -1,5 +1,5 @@
 import { normalizeCatalog, SHOP_URL } from './catalog-contract.mjs';
-import { renderOfferMedia } from './offer-media.mjs';
+import { mediaForOffer, renderOfferMedia } from './offer-media.mjs';
 import { offersEnteredOn, recentEntryDates } from './entry-dates.mjs';
 
 const usesPublicCatalog = document.documentElement.dataset.catalogSource === 'public';
@@ -90,6 +90,12 @@ function createCard(offer) {
   image.addEventListener('error', () => { image.hidden = true; });
   setImage(image, offer.thumbnail);
   media.append(image);
+  if (mediaForOffer(offer).youtubeId) {
+    const videoLabel = document.createElement('span');
+    videoLabel.className = 'card-video-label';
+    videoLabel.textContent = 'Vídeo oficial';
+    media.append(videoLabel);
+  }
 
   const name = document.createElement('span');
   name.className = 'card-name';

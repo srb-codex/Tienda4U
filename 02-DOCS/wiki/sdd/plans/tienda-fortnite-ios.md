@@ -112,7 +112,7 @@ Las tareas se ejecutan en orden de dependencia. El nivel de riesgo de cada una q
 ### Evidencia de T006
 
 - La ficha compartida abre desde Tienda y Nuevo. Resuelve medios por identificador estable, usa la imagen de presentación del catálogo y carga el visor 3D solo si tiene un modelo asociado. Si existe animación, permite repetirla. Si existe vídeo oficial, lo carga al pulsar el botón y lo desmonta al cerrar la ficha.
-- Se registró el vídeo oficial de There She Goes. Chromium confirmó que la ficha abre, que el reproductor oficial se inicializa dentro de ella y que se retira al cerrarla. Existe un enlace directo a YouTube. No se comprobó la reproducción completa en iPhone.
+- Se registró el vídeo oficial de There She Goes. Chromium confirmó que la ficha abre, que el reproductor oficial se inicializa dentro de ella y que se retira al cerrarla. Existe un enlace directo a YouTube. El usuario confirmó la reproducción del vídeo en la ficha desde su iPhone después de la publicación.
 - El visor integrado cargó RobotExpressive (CC0) y avanzó su animación en Chromium como prueba controlada. Sigue pendiente verificar una fuente de modelos de Fortnite para incluirlos en el catálogo real.
 - Para los artículos sin modelo ni vídeo verificado, se muestra la imagen de presentación o la miniatura disponible y se informa de la falta de vista 3D y vídeo. Esta es la solución provisional aplicada en la primera integración.
 
@@ -120,10 +120,10 @@ Las tareas se ejecutan en orden de dependencia. El nivel de riesgo de cada una q
 
 - El servidor entrega el manifiesto con inicio en Tienda, modo independiente e iconos de 192 y 512 px. Safari recibe un icono de inicio de 180 px mediante `apple-touch-icon`.
 - Chromium leyó el manifiesto y no devolvió errores de instalabilidad en localhost. Se verificaron los tres PNG, el arranque en Tienda y la navegación a Nuevo.
-- Para la prueba en iPhone, servir el frontend y `/api/catalog` en el mismo origen HTTPS con certificado confiable. El servidor de Node puede quedar detrás del proxy HTTPS del alojamiento. Abrir la URL en Safari y seleccionar «Añadir a pantalla de inicio» y «Abrir como app web». Pendiente disponer de esa URL y completar la prueba en el dispositivo.
+- Para la prueba en iPhone, servir el frontend y `/api/catalog` en el mismo origen HTTPS con certificado confiable. El servidor de Node puede quedar detrás del proxy HTTPS del alojamiento. Abrir la URL en Safari y seleccionar «Añadir a pantalla de inicio» y «Abrir como app web». La variante publicada en GitHub Pages permitió completar la prueba en el dispositivo.
 
 ### Variante para GitHub Pages
 
 - GitHub Pages sirve la versión estática bajo `/Tienda4U/`. La compilación cambia el origen del catálogo a la API pública de itemshop.gg y reutiliza el mismo contrato que el servidor Node local. La API respondió 200 con CORS abierto para el origen de GitHub Pages.
 - El manifiesto y los archivos de la interfaz usan rutas relativas al sitio. Chromium verificó el catálogo real de 29 secciones, Nuevo, la apertura de la ficha, los iconos y la instalabilidad en una copia estática local bajo `/Tienda4U/` y en la versión Node en la raíz.
-- `node scripts/build-pages.mjs <directorio nuevo>` prepara solo los archivos de la PWA. El flujo manual en `.github/workflows/pages.yml` ejecuta la prueba del catálogo, empaqueta la versión estática y permite publicar el artefacto con GitHub Actions. En GitHub queda pendiente subir el flujo a la rama predeterminada, seleccionar GitHub Actions como origen de Pages, ejecutar la publicación y probar el enlace HTTPS en Safari.
+- `node scripts/build-pages.mjs <directorio nuevo>` prepara solo los archivos de la PWA. El flujo manual en `.github/workflows/pages.yml` ejecuta la prueba del catálogo, empaqueta la versión estática y permite publicar el artefacto con GitHub Actions. Se publicó el commit `50cbf0a` desde `main` en la [ejecución 47545695663](https://github.com/srb-codex/Tienda4U/actions/runs/47545695663). El usuario confirmó que la [PWA publicada](https://srb-codex.github.io/Tienda4U/) abre Tienda desde el icono del iPhone, permite entrar en Nuevo y reproduce el vídeo oficial dentro de la ficha.
