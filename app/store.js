@@ -1,0 +1,237 @@
+import { normalizeCatalog, SHOP_URL } from './catalog-contract.mjs';
+import { renderOfferMedia } from './offer-media.mjs';
+import { offersEnteredOn, recentEntryDates } from './entry-dates.mjs';
+
+const usesPublicCatalog = document.documentElement.dataset.catalogSource === 'public';
+const sectionsContainer = document.querySelector('#sections');
+const status = document.querySelector('#catalog-status');
+const filter = document.querySelector('#type-filter');
+const dateFilter = document.querySelector('#date-filter');
+const storePanel = document.querySelector('#store-panel');
+const newPanel = document.querySelector('#new-panel');
+const showStore = document.querySelector('#show-store');
+const showNew = document.querySelector('#show-new');
+const newOffers = document.querySelector('#new-offers');
+const storeEmpty = document.querySelector('#store-empty');
+const newEmpty = document.querySelector('#new-empty');
+const heading = document.querySelector('h1');
+const retry = document.querySelector('#retry');
+const detail = document.querySelector('#offer-detail');
+const offerPreview = document.querySelector('#offer-preview');
+const openSections = new Set();
+
+const labels = new Map([
+  ['Outfit', 'Traje'],
+  ['Emote', 'Gesto'],
+  ['Back Bling', 'Accesorio mochilero'],
+  ['Pickaxe', 'Pico'],
+  ['Bundle', 'Lote'],
+  ['Glider', 'Ala delta'],
+  ['Jam Track', 'Pista musical'],
+  ['Wrap', 'Envoltorio'],
+  ['Shoes', 'Calzado'],
+]);
+
+const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
+const dayFormat = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short' });
+const numberFormat = new Intl.NumberFormat('es');
+let catalog;
+let loading = false;
+let previousToday;
+
+function typeLabel(type) {
+  return labels.get(type) ?? type ?? 'Tipo sin especificar';
+}
+
+function formatDate(value) {
+  return value ? dateFormat.format(new Date(value)) : 'Fecha no disponible';
+}
+
+function formatPrice(price) {
+  if (price.amount === null) return price.label ?? 'Precio no disponible';
+  const currency = price.currency === 'V-Bucks' ? 'paVos' : price.currency;
+  return [numberFormat.format(price.amount), currency].filter(Boolean).join(' ');
+}
+
+function setImage(image, url) {
+  if (!url) {
+    image.removeAttribute('src');
+    image.hidden = true;
+    return;
+  }
+  image.hidden = false;
+  image.src = url;
+}
+
+function openOffer(offer) {
+  const artist = document.querySelector('#offer-artist');
+  artist.textContent = offer.artist ?? '';
+  artist.hidden = !offer.artist;
+  document.querySelector('#offer-name').textContent = offer.name;
+  document.querySelector('#offer-type').textContent = typeLabel(offer.type);
+  document.querySelector('#offer-price').textContent = formatPrice(offer.price);
+  document.querySelector('#offer-entry').textContent = formatDate(offer.enteredAt);
+  document.querySelector('#offer-exit').textContent = formatDate(offer.leavesAt);
+  detail.showModal();
+  renderOfferMedia(offerPreview, offer);
+}
+
+function createCard(offer) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'card';
+
+  const media = document.createElement('span');
+  media.className = 'card-media';
+  const image = document.createElement('img');
+  image.alt = '';
+  image.loading = 'lazy';
+  image.referrerPolicy = 'no-referrer';
+  image.addEventListener('error', () => { image.hidden = true; });
+  setImage(image, offer.thumbnail);
+  media.append(image);
+
+  const name = document.createElement('span');
+  name.className = 'card-name';
+  name.textContent = offer.name;
+
+  const type = document.createElement('span');
+  type.className = 'card-type';
+  type.textContent = typeLabel(offer.type);
+
+  card.append(media, name, type);
+  card.addEventListener('click', () => openOffer(offer));
+  return card;
+}
+
+function rememberExpandedSections() {
+  for (const section of sectionsContainer.querySelectorAll('details')) {
+    if (section.open) openSections.add(section.dataset.section);
+    else openSections.delete(section.dataset.section);
+  }
+}
+
+function renderSections() {
+  rememberExpandedSections();
+  const fragment = document.createDocumentFragment();
+
+  catalog.sections.forEach((section, index) => {
+    const offers = filter.value
+      ? section.offers.filter(offer => offer.type === filter.value)
+      : section.offers;
+    if (!offers.length) return;
+
+    const category = document.createElement('details');
+    category.className = 'section';
+    category.dataset.section = JSON.stringify([index, section.title]);
+    category.open = openSections.has(category.dataset.section);
+
+    const summary = document.createElement('summary');
+    summary.textContent = section.title;
+    const cards = document.createElement('div');
+    cards.className = 'cards';
+
+    const fillCards = () => {
+      if (!cards.childElementCount) cards.append(...offers.map(createCard));
+    };
+    if (category.open) fillCards();
+    category.addEventListener('toggle', () => {
+      if (category.open) fillCards();
+    });
+
+    category.append(summary, cards);
+    fragment.append(category);
+  });
+
+  storeEmpty.textContent = fragment.childElementCount
+    ? ''
+    : filter.value ? 'No hay ofertas de este tipo.' : 'La tienda está vacía.';
+  sectionsContainer.replaceChildren(fragment);
+}
+
+function renderFilters() {
+  const selection = filter.value;
+  const types = new Set(catalog.sections.flatMap(section => section.offers.map(offer => offer.type)));
+  types.delete(null);
+  const options = [...types]
+    .sort((a, b) => typeLabel(a).localeCompare(typeLabel(b), 'es'))
+    .map(type => new Option(typeLabel(type), type));
+  filter.replaceChildren(new Option('Todos', ''), ...options);
+  filter.value = types.has(selection) ? selection : '';
+  filter.disabled = types.size === 0;
+}
+
+function renderDateFilter() {
+  const days = recentEntryDates();
+  const today = days[0].key;
+  const selection = dateFilter.value === previousToday ? today : dateFilter.value;
+  dateFilter.replaceChildren(...days.map(day => new Option(
+    day.today ? 'Hoy' : dayFormat.format(day.date),
+    day.key,
+  )));
+  dateFilter.value = days.some(day => day.key === selection) ? selection : today;
+  previousToday = today;
+}
+
+function renderNewOffers() {
+  renderDateFilter();
+  if (!catalog) return;
+
+  const offers = offersEnteredOn(catalog.sections, dateFilter.value);
+  newOffers.replaceChildren(...offers.map(createCard));
+  newEmpty.textContent = offers.length ? '' : 'No hay artículos disponibles que entraran ese día.';
+}
+
+function switchView(view) {
+  const isNew = view === 'Nuevo';
+  storePanel.hidden = isNew;
+  newPanel.hidden = !isNew;
+  showStore.setAttribute('aria-pressed', String(!isNew));
+  showNew.setAttribute('aria-pressed', String(isNew));
+  heading.textContent = view;
+  document.title = `${view} · Tienda4U`;
+  if (isNew) renderNewOffers();
+}
+
+async function loadCatalog() {
+  if (loading) return;
+  loading = true;
+  retry.hidden = true;
+  if (!catalog) status.textContent = 'Cargando la tienda…';
+
+  try {
+    const response = await fetch(usesPublicCatalog ? SHOP_URL : './api/catalog', {
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) throw new Error('No se pudo actualizar la tienda');
+    const payload = await response.json();
+    catalog = usesPublicCatalog ? normalizeCatalog(payload) : payload;
+    renderFilters();
+    renderSections();
+    if (!newPanel.hidden) renderNewOffers();
+    status.textContent = '';
+  } catch {
+    status.textContent = catalog
+      ? 'No se pudo actualizar la tienda. Estás viendo la última consulta.'
+      : 'No se pudo cargar la tienda.';
+    retry.hidden = false;
+  } finally {
+    loading = false;
+  }
+}
+
+filter.addEventListener('change', renderSections);
+dateFilter.addEventListener('change', renderNewOffers);
+showStore.addEventListener('click', () => switchView('Tienda'));
+showNew.addEventListener('click', () => switchView('Nuevo'));
+retry.addEventListener('click', loadCatalog);
+detail.addEventListener('close', () => {
+  if (!detail.open) offerPreview.replaceChildren();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    if (!newPanel.hidden) renderNewOffers();
+    loadCatalog();
+  }
+});
+loadCatalog();

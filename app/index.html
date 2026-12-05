@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es" data-catalog-source="server">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111522">
+  <title>Tienda · Tienda4U</title>
+  <meta name="apple-mobile-web-app-title" content="Tienda4U">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./store.css">
+  <script type="module" src="./store.js"></script>
+</head>
+<body>
+  <main>
+    <header class="heading">
+      <div>
+        <p class="brand">Tienda4U</p>
+        <h1>Tienda</h1>
+      </div>
+      <nav class="tabs" aria-label="Vistas de la tienda">
+        <button class="button" type="button" id="show-store" aria-controls="store-panel" aria-pressed="true">Tienda</button>
+        <button class="button" type="button" id="show-new" aria-controls="new-panel" aria-pressed="false">Nuevo</button>
+      </nav>
+    </header>
+
+    <p id="catalog-status" role="status">Cargando la tienda…</p>
+    <button id="retry" class="button" type="button" hidden>Volver a intentar</button>
+
+    <section id="store-panel" aria-label="Tienda">
+      <label class="filter" for="type-filter">
+        Tipo de artículo
+        <select id="type-filter" disabled><option value="">Todos</option></select>
+      </label>
+      <p class="empty" id="store-empty" role="status"></p>
+      <div id="sections"></div>
+    </section>
+
+    <section id="new-panel" aria-label="Nuevo" hidden>
+      <label class="filter" for="date-filter">
+        Fecha de entrada
+        <select id="date-filter"></select>
+      </label>
+      <p class="empty" id="new-empty" role="status"></p>
+      <div id="new-offers" class="cards"></div>
+    </section>
+    <footer><a href="https://itemshop.gg/">Data from itemshop.gg</a></footer>
+  </main>
+
+  <dialog id="offer-detail" aria-labelledby="offer-name">
+    <article>
+      <form method="dialog" class="dialog-close">
+        <button type="submit" class="button">Cerrar</button>
+      </form>
+      <div id="offer-preview" class="offer-preview" aria-label="Vista previa del artículo"></div>
+      <div class="detail-body">
+        <p class="offer-type" id="offer-type"></p>
+        <h2 id="offer-name"></h2>
+        <p id="offer-artist" hidden></p>
+        <dl>
+          <div><dt>Precio</dt><dd id="offer-price"></dd></div>
+          <div><dt>Entró</dt><dd id="offer-entry"></dd></div>
+          <div><dt>Salida prevista</dt><dd id="offer-exit"></dd></div>
+        </dl>
+      </div>
+    </article>
+  </dialog>
+</body>
+</html>

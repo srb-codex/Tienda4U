@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ficha de prueba · Tienda4U</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
+  <script type="module" src="preview.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">Tienda4U</p>
+      <h1>Ficha de prueba</h1>
+    </header>
+    <div class="modes" role="group" aria-label="Modo de vista previa">
+      <button type="button" aria-pressed="true" aria-controls="model-panel" id="model-mode">Prueba 3D</button>
+      <button type="button" aria-pressed="false" aria-controls="video-panel" id="video-mode">Vídeo oficial</button>
+    </div>
+    <section id="model-panel" aria-label="Prueba con un modelo 3D">
+      <div class="stage">
+        <model-viewer id="model" camera-controls touch-action="pan-y" shadow-intensity="1"
+          camera-orbit="20deg 82deg 135%" max-camera-orbit="auto auto 200%" animation-name="Dance"
+          alt="Robot de cuerpo entero en tres dimensiones">
+        </model-viewer>
+        <p id="model-status" role="status">Cargando el modelo 3D…</p>
+      </div>
+      <button type="button" class="action" id="replay" disabled>Reproducir baile</button>
+      <p class="note">Arrastra para girar y pellizca para acercar. <a href="https://modelviewer.dev/examples/animation/">Modelo de prueba RobotExpressive (CC0)</a>.</p>
+    </section>
+    <section id="video-panel" aria-label="Ficha del gesto There She Goes" hidden>
+      <div class="video" id="video">
+        <button type="button" class="action" id="load-video">Cargar vídeo oficial</button>
+      </div>
+      <div class="details">
+        <div>
+          <p class="type">Gesto</p>
+          <h2>There She Goes</h2>
+        </div>
+        <p class="price">500 <span>paVos</span></p>
+      </div>
+      <dl>
+        <div><dt>Entró</dt><dd><time datetime="2026-12-05T00:00:00Z">5 dic 2026</time></dd></div>
+        <div><dt>Salida prevista</dt><dd><time datetime="2026-12-10T23:59:59.999Z">10 dic 2026 UTC</time></dd></div>
+      </dl>
+      <p class="note"><a href="https://www.youtube.com/watch?v=-_kVDqap08I">Abrir el vídeo en YouTube</a> · Muestra del catálogo del 5 dic 2026. <a href="https://itemshop.gg/">Datos de itemshop.gg</a>.</p>
+    </section>
+  </main>
+</body>
+</html>

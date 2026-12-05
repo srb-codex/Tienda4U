@@ -1,0 +1,40 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #f0f3ff;
+  background: #101320;
+  accent-color: #b7ef76;
+}
+
+body { margin: 0; }
+main { width: min(100% - 2rem, 44rem); margin: 2rem auto; }
+header { margin-bottom: 1.4rem; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(2rem, 7vw, 3.2rem); letter-spacing: -.05em; }
+h2 { font-size: clamp(1.45rem, 5vw, 2rem); }
+.brand { color: #b7ef76; font-weight: 750; margin-bottom: .35rem; }
+.modes { display: flex; gap: .45rem; margin-bottom: .7rem; }
+button { font: inherit; padding: .65rem .95rem; min-height: 44px; cursor: pointer; border: 1px solid #525b7c; border-radius: .55rem; background: #222940; color: inherit; }
+button[aria-pressed="true"], .action { background: #b7ef76; color: #192311; border-color: #b7ef76; font-weight: 700; }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid #ffdb77; outline-offset: 3px; }
+.stage, .video { position: relative; overflow: hidden; border-radius: 1rem; border: 1px solid #525b7c; background: radial-gradient(ellipse at 50% 40%, #455894, #252c4b 72%); }
+model-viewer { display: block; width: 100%; height: clamp(17rem, 52svh, 29rem); --poster-color: transparent; }
+#model-status { position: absolute; inset: auto .8rem .8rem; pointer-events: none; }
+#replay { margin-top: .8rem; }
+.video { aspect-ratio: 16 / 9; display: grid; place-items: center; }
+.video iframe { width: 100%; height: 100%; border: 0; }
+.details { display: flex; justify-content: space-between; gap: .8rem; align-items: end; margin-top: 1rem; }
+.type, dt, .note { color: #c2c9e2; }
+.price { flex: none; font-size: 1.25rem; font-weight: 800; }
+.price span { font-size: .85rem; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .7rem; }
+dl div { padding: .7rem; background: #222940; border-radius: .55rem; }
+dt { font-size: .85rem; }
+dd { margin: .25rem 0 0; font-weight: 600; }
+.note { margin-top: .8rem; line-height: 1.55; font-size: .9rem; }
+a { color: #d0f7a4; }
+
+@media (max-width: 480px) {
+  model-viewer { height: min(96vw, 44svh); }
+}
