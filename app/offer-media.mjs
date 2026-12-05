@@ -303,6 +303,8 @@ function showVideo(preview, offer, {
     frame.className = 'preview-video preview-video-embed';
     frame.title = youtubeAuthor ? `Vídeo de ${offer.name} por ${youtubeAuthor}` : `Vídeo de ${offer.name}`;
     const params = new URLSearchParams({ autoplay: '1', playsinline: '1', controls: '0', fs: '0', rel: '0' });
+    // Mobile browsers can block autoplay with sound in a cross-origin player.
+    if (zoomed) params.set('mute', '1');
     frame.src = `https://www.youtube-nocookie.com/embed/${youtubeId}?${params}`;
     frame.allow = 'autoplay; encrypted-media; picture-in-picture';
     preview.querySelector('model-viewer')?.pause?.();
