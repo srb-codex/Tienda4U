@@ -436,7 +436,7 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), l
     showVideo(preview, offer, {
       youtubeId: media.showcaseVideoId,
       playLabel: media.showcaseItemName ? `Reproducir vídeo (${media.showcaseItemName})` : 'Reproducir vídeo',
-      sourceLabel: 'Vídeo vía Fortnite-API',
+      sourceLabel: 'Vía Fortnite-API',
       sourceUrl: 'https://fortnite-api.com/',
       officialYoutubeId: media.youtubeId && !media.youtubeAuthor && media.youtubeId !== media.showcaseVideoId
         ? media.youtubeId
