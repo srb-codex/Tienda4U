@@ -282,13 +282,8 @@ function showVideo(preview, offer, {
   const zoom = document.createElement('button');
   zoom.type = 'button';
   zoom.className = 'button preview-zoom';
-  zoom.hidden = true;
-  zoom.setAttribute('aria-label', 'Ampliar la mitad derecha del vídeo');
+  zoom.setAttribute('aria-label', 'Reproducir con zoom en la mitad derecha');
   zoom.setAttribute('aria-pressed', 'false');
-  zoom.addEventListener('click', () => {
-    const zoomed = viewport.classList.toggle('is-zoomed');
-    zoom.setAttribute('aria-pressed', String(zoomed));
-  });
   const link = document.createElement('a');
   link.href = `https://www.youtube.com/watch?v=${youtubeId}`;
   link.target = '_blank';
@@ -315,18 +310,12 @@ function showVideo(preview, offer, {
     controls.append(officialLink);
   }
 
-  button.addEventListener('click', () => {
-    if (viewport.isConnected) {
-      viewport.remove();
-      viewport.replaceChildren();
-      viewport.classList.remove('is-zoomed');
-      zoom.setAttribute('aria-pressed', 'false');
-      zoom.hidden = true;
-      preview.classList.remove('is-playing');
-      button.textContent = playLabel;
-      return;
-    }
+  function setZoom(zoomed) {
+    viewport.classList.toggle('is-zoomed', zoomed);
+    zoom.setAttribute('aria-pressed', String(zoomed));
+  }
 
+  function playVideo(zoomed) {
     const frame = document.createElement('iframe');
     frame.className = 'preview-video preview-video-embed';
     frame.title = youtubeAuthor ? `Vídeo de ${offer.name} por ${youtubeAuthor}` : `Vídeo de ${offer.name}`;
@@ -336,11 +325,34 @@ function showVideo(preview, offer, {
     frame.allowFullscreen = true;
     preview.querySelector('model-viewer')?.pause?.();
     preview.classList.add('is-playing');
+    setZoom(zoomed);
     viewport.append(frame);
     controls.after(viewport);
-    zoom.hidden = false;
+    zoom.setAttribute('aria-label', 'Ampliar la mitad derecha del vídeo');
     button.textContent = 'Cerrar vídeo';
-    frame.focus();
+    if (!zoomed) frame.focus();
+  }
+
+  button.addEventListener('click', () => {
+    if (!viewport.isConnected) {
+      playVideo(false);
+      return;
+    }
+
+    viewport.remove();
+    viewport.replaceChildren();
+    setZoom(false);
+    zoom.setAttribute('aria-label', 'Reproducir con zoom en la mitad derecha');
+    preview.classList.remove('is-playing');
+    button.textContent = playLabel;
+  });
+
+  zoom.addEventListener('click', () => {
+    if (!viewport.isConnected) {
+      playVideo(true);
+      return;
+    }
+    setZoom(!viewport.classList.contains('is-zoomed'));
   });
 
   preview.append(controls);
