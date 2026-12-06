@@ -23,7 +23,6 @@ const offerPreview = document.querySelector('#offer-preview');
 const videoControls = document.querySelector('#offer-video-controls');
 const imageShare = bindImageShare(
   document.querySelector('#share-image'),
-  document.querySelector('#open-image'),
   document.querySelector('#share-image-status'),
 );
 const offerExit = document.querySelector('#offer-exit');
@@ -105,14 +104,18 @@ function updateExitCountdown(offer) {
 function prepareOfferImage() {
   if (!detail.open || !activeOffer) return;
   const image = offerPreview.querySelector('.preview-image');
-  imageShare.prepare(image?.src ?? activeOffer.thumbnail ?? activeOffer.renderImage, activeOffer.name);
+  imageShare.prepare(
+    image?.src ?? activeOffer.thumbnail ?? activeOffer.renderImage,
+    activeOffer.name,
+    offerPreview.dataset.youtubeId,
+  );
 }
 
 new MutationObserver(prepareOfferImage).observe(offerPreview, {
   childList: true,
   subtree: true,
   attributes: true,
-  attributeFilter: ['src'],
+  attributeFilter: ['src', 'data-youtube-id'],
 });
 
 function openOffer(offer) {

@@ -439,6 +439,12 @@ export function renderOfferMedia(preview, controls, offer, media = mediaForOffer
   preview.replaceChildren();
   controls.replaceChildren();
   preview.classList.remove('is-playing');
+  const youtubeId = media.showcaseVideoId ?? media.youtubeId;
+  if (typeof youtubeId === 'string' && youtubeIdPattern.test(youtubeId)) {
+    preview.dataset.youtubeId = youtubeId;
+  } else {
+    delete preview.dataset.youtubeId;
+  }
 
   // Outfit renders from the catalog may be portraits. The shop image often shows more of the outfit.
   const isOutfit = offer.type === 'Outfit';
