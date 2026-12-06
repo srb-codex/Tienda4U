@@ -1,0 +1,33 @@
+---
+author: srb-codex
+branch: feat/tienda-fortnite-ios
+status: in-progress
+---
+
+# Compartir la imagen de un artículo
+
+## Objetivo
+
+Enviar la imagen de un artículo desde su ficha mediante la hoja de compartir del dispositivo.
+
+## Alcance
+
+Incluye el archivo de imagen de la ficha y una alternativa para los navegadores sin envío de archivos.
+
+## Comprobaciones
+
+- [x] Entregar el archivo del artículo abierto a la hoja de compartir.
+- [x] Evitar que una ficha reciba la imagen de la que se acaba de cerrar.
+- [x] Descargar la imagen cuando el navegador carece de envío de archivos.
+
+## Evidencia
+
+Chromium verificó con respuestas simuladas el envío del archivo correcto, el descarte de una respuesta obsoleta al cambiar de ficha, la descarga y el enlace alternativo ante un bloqueo CORS. Pasaron 18 pruebas existentes y se generó la versión estática. `rsc risk` informó nivel 1.
+
+Las imágenes accesibles desde el origen de la PWA se comparten como archivo. Las muestras de cdn.fn-api.cc y cdn.source.gs no permiten leer el archivo desde Pages. Para ellas se ofrece abrir la imagen original.
+
+La revisión comprobó la compatibilidad con Safari y el alcance del bloqueo de los CDN. La preparación usa un temporizador con `AbortController` para funcionar también en versiones compatibles con la hoja de compartir que carecen de `AbortSignal.any()`. La ficha conserva como origen la imagen del artículo para evitar enviar la de un lote por error.
+
+## Siguiente
+
+Tras publicar, probar en iPhone desde el icono de Tienda4U y confirmar qué aplicaciones ofrece la hoja de compartir.
