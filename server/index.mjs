@@ -10,6 +10,7 @@ const files = new Map([
   ['/icons/apple-touch-icon.png', ['icons/apple-touch-icon.png', 'image/png']],
   ['/store.css', ['store.css', 'text/css; charset=utf-8']],
   ['/store.js', ['store.js', 'text/javascript; charset=utf-8']],
+  ['/image-share.mjs', ['image-share.mjs', 'text/javascript; charset=utf-8']],
   ['/catalog-contract.mjs', ['catalog-contract.mjs', 'text/javascript; charset=utf-8']],
   ['/entry-dates.mjs', ['entry-dates.mjs', 'text/javascript; charset=utf-8']],
   ['/offer-media.mjs', ['offer-media.mjs', 'text/javascript; charset=utf-8']],

@@ -1,3 +1,4 @@
+import { bindImageShare } from './image-share.mjs';
 import { normalizeCatalog, SHOP_URL } from './catalog-contract.mjs';
 import { hasCatalogMedia, lookupCatalogMedia, mediaForOffer, renderOfferMedia } from './offer-media.mjs';
 import { formatExitCountdown, isLeavingWithin24h, nextLeavingFilterChange, offersEnteredOn, recentEntryDates } from './entry-dates.mjs';
@@ -19,6 +20,12 @@ const heading = document.querySelector('h1');
 const retry = document.querySelector('#retry');
 const detail = document.querySelector('#offer-detail');
 const offerPreview = document.querySelector('#offer-preview');
+const videoControls = document.querySelector('#offer-video-controls');
+const imageShare = bindImageShare(
+  document.querySelector('#share-image'),
+  document.querySelector('#open-image'),
+  document.querySelector('#share-image-status'),
+);
 const offerExit = document.querySelector('#offer-exit');
 const offerExitDate = document.querySelector('#offer-exit-date');
 const openSections = new Set();
@@ -95,7 +102,21 @@ function updateExitCountdown(offer) {
   }
 }
 
+function prepareOfferImage() {
+  if (!detail.open || !activeOffer) return;
+  const image = offerPreview.querySelector('.preview-image');
+  imageShare.prepare(image?.src ?? activeOffer.thumbnail ?? activeOffer.renderImage, activeOffer.name);
+}
+
+new MutationObserver(prepareOfferImage).observe(offerPreview, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ['src'],
+});
+
 function openOffer(offer) {
+  imageShare.reset();
   const artist = document.querySelector('#offer-artist');
   artist.textContent = offer.artist ?? '';
   artist.hidden = !offer.artist;
@@ -118,14 +139,15 @@ function openOffer(offer) {
   mediaRequest?.abort();
   const localMedia = mediaForOffer(offer);
   const hasLookup = hasCatalogMedia(offer);
-  renderOfferMedia(offerPreview, offer, localMedia, hasLookup);
+  renderOfferMedia(offerPreview, videoControls, offer, localMedia, hasLookup);
+  prepareOfferImage();
   if (!hasLookup) return;
 
   const request = new AbortController();
   mediaRequest = request;
   lookupCatalogMedia(offer, request.signal).catch(() => ({})).then(media => {
     if (!request.signal.aborted && detail.open && !offerPreview.classList.contains('is-playing')) {
-      renderOfferMedia(offerPreview, offer, { ...localMedia, ...media });
+      renderOfferMedia(offerPreview, videoControls, offer, { ...localMedia, ...media });
     }
   });
 }
@@ -317,8 +339,10 @@ detail.addEventListener('close', () => {
     clearTimeout(exitTimer);
     exitTimer = undefined;
     activeOffer = undefined;
+    imageShare.reset();
     mediaRequest?.abort();
     offerPreview.replaceChildren();
+    videoControls.replaceChildren();
   }
 });
 document.addEventListener('visibilitychange', () => {

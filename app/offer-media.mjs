@@ -274,15 +274,13 @@ function setPlaybackButton(button, playLabel, playing) {
   labelButton(button, playing ? 'Cerrar vídeo' : playLabel);
 }
 
-function showVideo(preview, offer, {
+function showVideo(preview, controls, offer, {
   youtubeId,
   youtubeAuthor,
   playLabel: customPlayLabel,
   loadAlternate,
 }) {
   const playLabel = customPlayLabel ?? (youtubeAuthor ? 'Reproducir vídeo del traje' : 'Reproducir vídeo oficial');
-  const controls = document.createElement('div');
-  controls.className = 'preview-controls';
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'button preview-play';
@@ -306,7 +304,7 @@ function showVideo(preview, offer, {
       alternate.disabled = true;
       labelButton(alternate, 'Buscando vídeo alternativo…');
       const fallback = await loadAlternate().catch(() => ({}));
-      if (!controls.isConnected) return;
+      if (!alternate.isConnected) return;
       alternate.disabled = false;
       labelButton(alternate, 'Buscar vídeo alternativo');
       if (!viewport.isConnected) return;
@@ -319,8 +317,8 @@ function showVideo(preview, offer, {
         return;
       }
 
-      renderOfferMedia(preview, offer, fallback);
-      preview.querySelector('.preview-controls button')?.focus();
+      renderOfferMedia(preview, controls, offer, fallback);
+      controls.querySelector('button')?.focus();
     });
     controls.append(alternate);
   }
@@ -343,7 +341,7 @@ function showVideo(preview, offer, {
     preview.classList.add('is-playing');
     setZoom(zoomed);
     viewport.append(frame);
-    controls.before(viewport);
+    preview.append(viewport);
     zoom.setAttribute('aria-label', 'Ampliar la mitad derecha del vídeo');
     alternate.hidden = false;
     setPlaybackButton(button, playLabel, true);
@@ -372,16 +370,12 @@ function showVideo(preview, offer, {
     }
     setZoom(!viewport.classList.contains('is-zoomed'));
   });
-
-  preview.append(controls);
 }
 
-function showCatalogVideo(preview, offer, media) {
+function showCatalogVideo(preview, controls, offer, media) {
   const group = !media.videoSources?.length;
   const sources = [...(group ? media.bundleVideoSources : media.videoSources)]
     .sort((a, b) => Number(b.endsWith('.webm')) - Number(a.endsWith('.webm')));
-  const controls = document.createElement('div');
-  controls.className = 'preview-controls';
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'button preview-play';
@@ -414,9 +408,9 @@ function showCatalogVideo(preview, offer, media) {
       if (!player.isConnected) return;
       player.remove();
       preview.classList.remove('is-playing');
-      controls.remove();
+      controls.replaceChildren();
       if (media.youtubeId) {
-        showVideo(preview, offer, media);
+        showVideo(preview, controls, offer, media);
       } else {
         const message = document.createElement('p');
         message.className = 'preview-status';
@@ -435,16 +429,15 @@ function showCatalogVideo(preview, offer, media) {
 
     preview.querySelector('model-viewer')?.pause?.();
     preview.classList.add('is-playing');
-    controls.before(player);
+    preview.append(player);
     setPlaybackButton(button, playLabel, true);
     player.play().catch(() => { /* The native controls allow manual playback. */ });
   });
-
-  preview.append(controls);
 }
 
-export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), loading = false) {
+export function renderOfferMedia(preview, controls, offer, media = mediaForOffer(offer), loading = false) {
   preview.replaceChildren();
+  controls.replaceChildren();
   preview.classList.remove('is-playing');
 
   // Outfit renders from the catalog may be portraits. The shop image often shows more of the outfit.
@@ -471,7 +464,7 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), l
 
   if (media.modelUrl) showModel(preview, offer, media);
   if (media.showcaseVideoId) {
-    showVideo(preview, offer, {
+    showVideo(preview, controls, offer, {
       youtubeId: media.showcaseVideoId,
       loadAlternate: fnApiFallbackTypes.has(offer.type)
         ? async () => ({
@@ -484,9 +477,9 @@ export function renderOfferMedia(preview, offer, media = mediaForOffer(offer), l
       playLabel: media.showcaseItemName ? `Reproducir vídeo (${media.showcaseItemName})` : 'Reproducir vídeo',
     });
   } else if (media.videoSources?.length || media.bundleVideoSources?.length) {
-    showCatalogVideo(preview, offer, media);
+    showCatalogVideo(preview, controls, offer, media);
   } else if (media.youtubeId) {
-    showVideo(preview, offer, media);
+    showVideo(preview, controls, offer, media);
   }
 
   if (loading && !media.modelUrl && !media.showcaseVideoId && !media.youtubeId && !media.videoSources?.length && !media.bundleVideoSources?.length) {
