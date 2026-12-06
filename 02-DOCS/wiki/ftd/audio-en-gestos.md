@@ -1,7 +1,7 @@
 ---
 author: srb-codex
 branch: feat/tienda-fortnite-ios
-status: in-progress
+status: done
 ---
 
 # Audio en los vídeos de gestos
@@ -31,8 +31,8 @@ La prueba en el iPhone detectó que solicitar reproducción con sonido al abrir 
 
 Chromium comprobó el inicio con la lupa y que el zoom después de Play mantiene el mismo reproductor. Pasaron 18 pruebas. GitHub Pages publicó el commit `7f92fdf` en la ejecución `47646349922` y el módulo público coincide con el código probado.
 
-La versión local abre los gestos sin silenciarlos y espera la señal de reproducción de YouTube antes de ampliar. Chromium verificó con la API simulada el reproductor completo durante el arranque, el zoom con el vídeo en reproducción, la conservación de la barra oculta y la limpieza al cerrar. Pasaron las 18 pruebas y la compilación estática.
+La versión publicada abre los gestos sin silenciarlos y espera la señal de reproducción de YouTube antes de ampliar. Chromium verificó con la API simulada el reproductor completo durante el arranque, el zoom con el vídeo en reproducción, la conservación de la barra oculta y la limpieza al cerrar. Pasaron las 18 pruebas y la compilación estática. GitHub Pages publicó el commit `8286ae3` en la ejecución `47647648612`. Los módulos públicos coinciden con la compilación verificada.
 
 ## Siguiente
 
-Tras publicar, confirmar en Safari para iPhone si el gesto arranca con sonido desde la lupa o necesita un toque en el Play del vídeo.
+Confirmar en Safari para iPhone si el gesto arranca con sonido desde la lupa o necesita un toque en el Play del vídeo.
