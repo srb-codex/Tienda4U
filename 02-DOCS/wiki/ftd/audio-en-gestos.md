@@ -1,7 +1,7 @@
 ---
 author: srb-codex
 branch: feat/tienda-fortnite-ios
-status: in-progress
+status: done
 ---
 
 # Audio en los vídeos de gestos
@@ -23,6 +23,8 @@ El Play y la lupa solicitan reproducción con sonido en los vídeos de YouTube d
 ## Evidencia
 
 Chromium comprobó que la barra de YouTube se mantiene oculta y que la lupa inicia los gestos sin solicitar silencio. Pasaron 18 pruebas y la compilación estática. El MP4 y el WebM alternativos del gesto 360 contienen pistas de audio. En el MP4 se midió un nivel medio de -24,9 dB. La prueba con sonido en Safari para iPhone queda pendiente.
+
+GitHub Pages publicó el commit `5f467d0` en la ejecución `47644452548`. La versión pública carga la compilación esperada y el módulo de reproducción coincide con el código probado.
 
 ## Siguiente
 
