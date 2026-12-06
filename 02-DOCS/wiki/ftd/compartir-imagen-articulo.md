@@ -1,7 +1,7 @@
 ---
 author: srb-codex
 branch: feat/tienda-fortnite-ios
-status: in-progress
+status: done
 ---
 
 # Compartir la imagen de un artículo
@@ -31,6 +31,8 @@ La revisión comprobó la compatibilidad con Safari y el alcance del bloqueo de 
 
 Chromium comprobó en una ficha de ancho móvil que el icono queda a la derecha y debajo de la vista previa durante la reproducción principal y alternativa. Verificó también los tres iconos según la acción disponible. Pasaron las 18 pruebas y la compilación estática.
 
+GitHub Pages publicó el commit `395e2f3` en la ejecución `47642644602`. El HTML público contiene el botón en la fila de reproducción y los módulos publicados coinciden con la compilación local.
+
 ## Siguiente
 
-Tras publicar, probar en iPhone desde el icono de Tienda4U y confirmar qué aplicaciones ofrece la hoja de compartir.
+Probar en iPhone desde el icono de Tienda4U y confirmar qué aplicaciones ofrece la hoja de compartir.
