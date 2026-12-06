@@ -1,7 +1,7 @@
 ---
 author: srb-codex
 branch: feat/tienda-fortnite-ios
-status: done
+status: in-progress
 ---
 
 # Compartir la imagen de un artículo
@@ -20,6 +20,7 @@ Incluye el archivo de imagen de la ficha y una alternativa para los navegadores 
 - [x] Evitar que una ficha reciba la imagen de la que se acaba de cerrar.
 - [x] Descargar la imagen cuando el navegador carece de envío de archivos.
 - [x] Colocar el icono de compartir al extremo derecho de la fila de reproducción y búsqueda.
+- [x] Compartir el vídeo de YouTube de la ficha si no se puede adjuntar la imagen. Si el navegador no tiene hoja de compartir, copiar su enlace.
 
 ## Evidencia
 
@@ -33,6 +34,8 @@ Chromium comprobó en una ficha de ancho móvil que el icono queda a la derecha 
 
 GitHub Pages publicó el commit `395e2f3` en la ejecución `47642644602`. El HTML público contiene el botón en la fila de reproducción y los módulos publicados coinciden con la compilación local.
 
+La versión local sustituye la apertura de la imagen original por el enlace de YouTube cuando hay un vídeo asociado. Chromium comprobó la prioridad del archivo, la cancelación, la llegada asíncrona del vídeo, el envío o copia del enlace y el descarte de una imagen obsoleta. Pasaron las 18 pruebas y la compilación estática.
+
 ## Siguiente
 
-Probar en iPhone desde el icono de Tienda4U y confirmar qué aplicaciones ofrece la hoja de compartir.
+Después de publicar, probar en iPhone una ficha con imagen adjuntable y otra con enlace de YouTube.
