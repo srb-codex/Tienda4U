@@ -35,7 +35,7 @@ const verifiedMedia = new Map([
 
 const cosmeticCache = new Map();
 const mediaCache = new Map();
-const youtubePlayers = new WeakMap();
+const youtubeCleanup = new WeakMap();
 let viewerModule;
 let youtubeApi;
 
@@ -62,9 +62,9 @@ function loadYouTubeApi() {
 }
 
 function removeYouTubePlayer(preview) {
-  const player = youtubePlayers.get(preview);
-  youtubePlayers.delete(preview);
-  player?.destroy();
+  const cleanup = youtubeCleanup.get(preview);
+  youtubeCleanup.delete(preview);
+  cleanup?.();
 }
 
 export function clearOfferMedia(preview, controls) {
@@ -366,12 +366,12 @@ function showVideo(preview, controls, offer, {
     zoom.setAttribute('aria-pressed', String(zoomed));
   }
 
-  function playVideo(zoomed) {
+  function playVideo(zoomed, { forceMuted = false } = {}) {
     const frame = document.createElement('iframe');
     frame.className = 'preview-video preview-video-embed';
     frame.title = youtubeAuthor ? `Vídeo de ${offer.name} por ${youtubeAuthor}` : `Vídeo de ${offer.name}`;
     const params = new URLSearchParams({ autoplay: '1', playsinline: '1', controls: '0', fs: '0', rel: '0' });
-    zoomAfterPlayback = zoomed && offer.type === 'Emote';
+    zoomAfterPlayback = zoomed && offer.type === 'Emote' && !forceMuted;
     if (zoomAfterPlayback) {
       params.set('enablejsapi', '1');
       if (location.origin !== 'null') params.set('origin', location.origin);
@@ -383,29 +383,42 @@ function showVideo(preview, controls, offer, {
     preview.querySelector('model-viewer')?.pause?.();
     preview.classList.add('is-playing');
     setZoom(zoomed && !zoomAfterPlayback);
-    viewport.append(frame);
-    preview.append(viewport);
+    viewport.replaceChildren(frame);
+    if (!viewport.isConnected) preview.append(viewport);
     zoom.setAttribute('aria-label', 'Ampliar la mitad derecha del vídeo');
     alternate.hidden = false;
     setPlaybackButton(button, playLabel, true);
     if (!zoomed || zoomAfterPlayback) frame.focus();
     if (zoomAfterPlayback) {
-      // Keep the full player available if Safari requires a tap to start audible playback.
+      // Some browsers block audible autoplay without notifying the embedded player.
+      let player;
+      const startMuted = () => {
+        if (!frame.isConnected || !zoomAfterPlayback) return;
+        zoomAfterPlayback = false;
+        removeYouTubePlayer(preview);
+        playVideo(true, { forceMuted: true });
+      };
+      const timeout = setTimeout(startMuted, 5000);
+      youtubeCleanup.set(preview, () => {
+        clearTimeout(timeout);
+        player?.destroy();
+      });
       loadYouTubeApi().then(api => {
         if (!frame.isConnected || !zoomAfterPlayback) return;
         const applyZoom = state => {
           if (!frame.isConnected || !zoomAfterPlayback || state !== api.PlayerState.PLAYING) return;
+          clearTimeout(timeout);
           zoomAfterPlayback = false;
           setZoom(true);
         };
-        const player = new api.Player(frame, {
+        player = new api.Player(frame, {
           events: {
             onReady: event => applyZoom(event.target.getPlayerState()),
             onStateChange: event => applyZoom(event.data),
+            onAutoplayBlocked: startMuted,
           },
         });
-        youtubePlayers.set(preview, player);
-      }).catch(() => { /* The full player and manual zoom remain available. */ });
+      }).catch(startMuted);
     }
   }
 
@@ -431,7 +444,7 @@ function showVideo(preview, controls, offer, {
       playVideo(true);
       return;
     }
-    zoomAfterPlayback = false;
+    if (zoomAfterPlayback) return;
     setZoom(!viewport.classList.contains('is-zoomed'));
   });
 }
