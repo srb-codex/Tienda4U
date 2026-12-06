@@ -1,7 +1,7 @@
 ---
 author: srb-codex
 branch: feat/tienda-fortnite-ios
-status: in-progress
+status: done
 ---
 
 # Compartir la imagen de un artículo
@@ -34,8 +34,8 @@ Chromium comprobó en una ficha de ancho móvil que el icono queda a la derecha 
 
 GitHub Pages publicó el commit `395e2f3` en la ejecución `47642644602`. El HTML público contiene el botón en la fila de reproducción y los módulos publicados coinciden con la compilación local.
 
-La versión local sustituye la apertura de la imagen original por el enlace de YouTube cuando hay un vídeo asociado. Chromium comprobó la prioridad del archivo, la cancelación, la llegada asíncrona del vídeo, el envío o copia del enlace y el descarte de una imagen obsoleta. Pasaron las 18 pruebas y la compilación estática.
+La versión que sustituye la apertura de la imagen original por el enlace de YouTube se publicó en GitHub Pages con el commit `09638e5` y la ejecución `47643378339`. Chromium comprobó la prioridad del archivo, la cancelación, la llegada asíncrona del vídeo, el envío o copia del enlace y el descarte de una imagen obsoleta. Pasaron las 18 pruebas y se verificaron los módulos públicos.
 
 ## Siguiente
 
-Después de publicar, probar en iPhone una ficha con imagen adjuntable y otra con enlace de YouTube.
+Probar en iPhone una ficha con imagen adjuntable y otra con enlace de YouTube.
