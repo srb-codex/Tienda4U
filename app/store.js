@@ -1,6 +1,6 @@
 import { bindImageShare } from './image-share.mjs';
 import { normalizeCatalog, SHOP_URL } from './catalog-contract.mjs';
-import { hasCatalogMedia, lookupCatalogMedia, mediaForOffer, renderOfferMedia } from './offer-media.mjs';
+import { clearOfferMedia, hasCatalogMedia, lookupCatalogMedia, mediaForOffer, renderOfferMedia } from './offer-media.mjs';
 import { formatExitCountdown, isLeavingWithin24h, nextLeavingFilterChange, offersEnteredOn, recentEntryDates } from './entry-dates.mjs';
 
 const usesPublicCatalog = document.documentElement.dataset.catalogSource === 'public';
@@ -344,8 +344,7 @@ detail.addEventListener('close', () => {
     activeOffer = undefined;
     imageShare.reset();
     mediaRequest?.abort();
-    offerPreview.replaceChildren();
-    videoControls.replaceChildren();
+    clearOfferMedia(offerPreview, videoControls);
   }
 });
 document.addEventListener('visibilitychange', () => {

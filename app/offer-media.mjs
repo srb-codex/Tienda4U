@@ -35,7 +35,44 @@ const verifiedMedia = new Map([
 
 const cosmeticCache = new Map();
 const mediaCache = new Map();
+const youtubePlayers = new WeakMap();
 let viewerModule;
+let youtubeApi;
+
+function loadYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  youtubeApi ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    const timeout = setTimeout(fail, 7000);
+    function fail() {
+      clearTimeout(timeout);
+      script.remove();
+      youtubeApi = undefined;
+      reject(new Error('No se pudo cargar el reproductor de YouTube'));
+    }
+    script.addEventListener('error', fail, { once: true });
+    window.onYouTubeIframeAPIReady = () => {
+      clearTimeout(timeout);
+      resolve(window.YT);
+    };
+    document.head.append(script);
+  });
+  return youtubeApi;
+}
+
+function removeYouTubePlayer(preview) {
+  const player = youtubePlayers.get(preview);
+  youtubePlayers.delete(preview);
+  player?.destroy();
+}
+
+export function clearOfferMedia(preview, controls) {
+  removeYouTubePlayer(preview);
+  preview.replaceChildren();
+  controls.replaceChildren();
+  preview.classList.remove('is-playing');
+}
 
 export function clearMediaCache() {
   cosmeticCache.clear();
@@ -287,6 +324,7 @@ function showVideo(preview, controls, offer, {
   setPlaybackButton(button, playLabel, false);
   const viewport = document.createElement('div');
   viewport.className = 'preview-youtube';
+  let zoomAfterPlayback = false;
   const zoom = document.createElement('button');
   zoom.type = 'button';
   zoom.className = 'button preview-zoom';
@@ -333,19 +371,42 @@ function showVideo(preview, controls, offer, {
     frame.className = 'preview-video preview-video-embed';
     frame.title = youtubeAuthor ? `Vídeo de ${offer.name} por ${youtubeAuthor}` : `Vídeo de ${offer.name}`;
     const params = new URLSearchParams({ autoplay: '1', playsinline: '1', controls: '0', fs: '0', rel: '0' });
-    // Safari can block audible autoplay when a new cross-origin player opens.
-    if (zoomed) params.set('mute', '1');
+    zoomAfterPlayback = zoomed && offer.type === 'Emote';
+    if (zoomAfterPlayback) {
+      params.set('enablejsapi', '1');
+      if (location.origin !== 'null') params.set('origin', location.origin);
+    } else if (zoomed) {
+      params.set('mute', '1');
+    }
     frame.src = `https://www.youtube-nocookie.com/embed/${youtubeId}?${params}`;
     frame.allow = 'autoplay; encrypted-media; picture-in-picture';
     preview.querySelector('model-viewer')?.pause?.();
     preview.classList.add('is-playing');
-    setZoom(zoomed);
+    setZoom(zoomed && !zoomAfterPlayback);
     viewport.append(frame);
     preview.append(viewport);
     zoom.setAttribute('aria-label', 'Ampliar la mitad derecha del vídeo');
     alternate.hidden = false;
     setPlaybackButton(button, playLabel, true);
-    if (!zoomed) frame.focus();
+    if (!zoomed || zoomAfterPlayback) frame.focus();
+    if (zoomAfterPlayback) {
+      // Keep the full player available if Safari requires a tap to start audible playback.
+      loadYouTubeApi().then(api => {
+        if (!frame.isConnected || !zoomAfterPlayback) return;
+        const applyZoom = state => {
+          if (!frame.isConnected || !zoomAfterPlayback || state !== api.PlayerState.PLAYING) return;
+          zoomAfterPlayback = false;
+          setZoom(true);
+        };
+        const player = new api.Player(frame, {
+          events: {
+            onReady: event => applyZoom(event.target.getPlayerState()),
+            onStateChange: event => applyZoom(event.data),
+          },
+        });
+        youtubePlayers.set(preview, player);
+      }).catch(() => { /* The full player and manual zoom remain available. */ });
+    }
   }
 
   button.addEventListener('click', () => {
@@ -354,6 +415,8 @@ function showVideo(preview, controls, offer, {
       return;
     }
 
+    zoomAfterPlayback = false;
+    removeYouTubePlayer(preview);
     viewport.remove();
     viewport.replaceChildren();
     alternate.hidden = true;
@@ -368,6 +431,7 @@ function showVideo(preview, controls, offer, {
       playVideo(true);
       return;
     }
+    zoomAfterPlayback = false;
     setZoom(!viewport.classList.contains('is-zoomed'));
   });
 }
@@ -436,9 +500,7 @@ function showCatalogVideo(preview, controls, offer, media) {
 }
 
 export function renderOfferMedia(preview, controls, offer, media = mediaForOffer(offer), loading = false) {
-  preview.replaceChildren();
-  controls.replaceChildren();
-  preview.classList.remove('is-playing');
+  clearOfferMedia(preview, controls);
   const youtubeId = media.showcaseVideoId ?? media.youtubeId;
   if (typeof youtubeId === 'string' && youtubeIdPattern.test(youtubeId)) {
     preview.dataset.youtubeId = youtubeId;
