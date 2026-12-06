@@ -12,7 +12,7 @@ Escuchar el audio original del gesto al reproducir su vídeo en la ficha.
 
 ## Alcance
 
-Play y la lupa solicitan reproducción con sonido en los gestos. Cuando la lupa abre el reproductor, la ficha espera a que YouTube confirme el inicio antes de recortar la imagen. Si el vídeo ya está abierto, la lupa solo cambia el encuadre. La barra de controles de YouTube permanece oculta.
+Play y la lupa solicitan reproducción con sonido en los gestos. Cuando la lupa abre el reproductor, la ficha espera a que YouTube confirme el inicio antes de recortar la imagen. Si YouTube rechaza el inicio o no lo confirma en cinco segundos, la lupa abre el modo ampliado con reproducción silenciada. Si el vídeo ya está abierto, la lupa solo cambia el encuadre. La barra de controles de YouTube permanece oculta.
 
 ## Comprobaciones
 
@@ -33,6 +33,8 @@ Chromium comprobó el inicio con la lupa y que el zoom después de Play mantiene
 
 La versión publicada abre los gestos sin silenciarlos y espera la señal de reproducción de YouTube antes de ampliar. Chromium verificó con la API simulada el reproductor completo durante el arranque, el zoom con el vídeo en reproducción, la conservación de la barra oculta y la limpieza al cerrar. Pasaron las 18 pruebas y la compilación estática. GitHub Pages publicó el commit `8286ae3` en la ejecución `47647648612`. Los módulos públicos coinciden con la compilación verificada.
 
+El iPhone mostró un bloqueo de arranque y ampliación con `8286ae3`. La corrección `0c4b525`, publicada en la ejecución `47692434875`, recupera la reproducción ampliada en silencio si YouTube bloquea el audio o no confirma el inicio. En la web pública, Chromium arrancó «360» ampliado y con audio en modo normal. Con `user-gesture-required`, el vídeo real también arrancó ampliado, esta vez silenciado.
+
 ## Siguiente
 
-Confirmar en Safari para iPhone si el gesto arranca con sonido desde la lupa o necesita un toque en el Play del vídeo.
+Confirmar en Safari para iPhone que el gesto arranca ampliado desde la lupa, con o sin silencio según la política del navegador.

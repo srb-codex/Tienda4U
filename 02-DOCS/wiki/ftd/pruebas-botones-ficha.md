@@ -14,7 +14,7 @@ Con Chromium 158 y su política predeterminada pasaron 16 casos. Los tres recorr
 | YouTube con la lupa | −28,0 dBFS |
 | Clip de FN Api con Play | −27,5 dBFS |
 
-El caso de recuperación se probó aparte con `user-gesture-required`. Los intentos de arranque desde la ficha se quedaron pausados en 0 s. Con la lupa, el reproductor tampoco mostró un Play central visible durante la comprobación, así que la prueba de recuperación falla con esta política. Sigue pendiente la ejecución en Safari para iPhone.
+En `8286ae3`, el caso de recuperación se quedó pausado en 0 s con `user-gesture-required`. En la revisión publicada `0c4b525`, pasaron 18 casos con la política normal y un caso adicional con la política restrictiva. La prueba real verificó que el vídeo avanzaba ampliado y silenciado al bloquear el inicio con audio. Sigue pendiente confirmar la corrección en Safari para iPhone.
 
 | Casos | Comprobación |
 | --- | --- |
@@ -44,11 +44,11 @@ TIENDA4U_AUDIO=1 node --test scripts/detail.browser.test.mjs
 
 Requiere `pactl`, un servidor PulseAudio o PipeWire con compatibilidad Pulse y FFmpeg. La batería crea una salida de audio virtual temporal para Chromium. Comprueba que el tiempo del vídeo avance tras un único toque y que la salida produzca una señal superior a −55 dBFS. Al terminar libera la salida virtual. Los casos que necesitan vídeos reales quedan omitidos si se ejecuta la batería sin `TIENDA4U_AUDIO=1`.
 
-Para comprobar la recuperación cuando Chromium exige un toque dentro del iframe:
+Para comprobar la recuperación ampliada en silencio cuando Chromium bloquea el audio:
 
 ```bash
 TIENDA4U_AUDIO=1 TIENDA4U_CHROME_AUTOPLAY_POLICY=user-gesture-required \
-  node --test --test-name-pattern='un toque dentro' scripts/detail.browser.test.mjs
+  node --test --test-name-pattern='con bloqueo de audio' scripts/detail.browser.test.mjs
 ```
 
 ## Comprobaciones pendientes en iPhone
@@ -56,6 +56,6 @@ TIENDA4U_AUDIO=1 TIENDA4U_CHROME_AUTOPLAY_POLICY=user-gesture-required \
 Ejecutar en Safari y desde el icono instalado. Registrar la versión de iOS, el artículo y si cada caso pasó.
 
 1. Abrir un gesto con YouTube y pulsar Play. Confirmar que se oye. Activar y desactivar la lupa. El audio debe continuar y el vídeo no debe volver al principio.
-2. Cerrar y volver a abrir el gesto. Pulsar la lupa directamente. Registrar si arranca con sonido al primer toque. Si Safari bloquea el inicio, el vídeo debe quedar entero y ampliarse cuando se toca su Play central.
+2. Cerrar y volver a abrir el gesto. Pulsar la lupa directamente. Si Safari permite el sonido, el vídeo debe empezar con audio y ampliarse. Si bloquea el audio, debe empezar ampliado y silenciado. En ambos casos basta un toque.
 3. Buscar un vídeo alternativo de un gesto. Pulsar Play y comprobar el audio si el clip tiene pista. Pulsar Parar y luego Cerrar. El audio debe detenerse.
 4. Abrir una ficha con imagen adjuntable y otra con imagen bloqueada y vídeo. Verificar que la hoja de compartir recibe el archivo o el enlace, respectivamente. Confirmar la disponibilidad de WhatsApp o Discord si están instalados.
