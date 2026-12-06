@@ -1,7 +1,7 @@
 ---
 author: srb-codex
 branch: feat/tienda-fortnite-ios
-status: done
+status: in-progress
 ---
 
 # Audio en los vídeos de gestos
@@ -12,13 +12,14 @@ Escuchar el audio original del gesto al reproducir su vídeo en la ficha.
 
 ## Alcance
 
-Play solicita la reproducción con sonido. Si la lupa abre el reproductor, el vídeo arranca silenciado para evitar que Safari bloquee la reproducción automática. Si el vídeo ya está abierto, la lupa solo cambia el encuadre y conserva el audio. La barra de controles de YouTube permanece oculta.
+Play y la lupa solicitan reproducción con sonido en los gestos. Cuando la lupa abre el reproductor, la ficha espera a que YouTube confirme el inicio antes de recortar la imagen. Si el vídeo ya está abierto, la lupa solo cambia el encuadre. La barra de controles de YouTube permanece oculta.
 
 ## Comprobaciones
 
-- [x] Verificar la solicitud de inicio automático con la lupa y que ampliar después de Play conserve el reproductor y su estado de audio.
+- [x] Ampliar después de Play sin recrear el reproductor ni cambiar su estado de audio.
 - [x] Pedir reproducción con audio para el clip alternativo y comprobar la pista de un ejemplo.
 - [x] Mantener oculta la barra de controles de YouTube al reproducir cualquier artículo.
+- [x] Solicitar audio al abrir un gesto con la lupa y aplicar el zoom cuando el vídeo empiece a reproducirse.
 
 ## Evidencia
 
@@ -30,6 +31,8 @@ La prueba en el iPhone detectó que solicitar reproducción con sonido al abrir 
 
 Chromium comprobó el inicio con la lupa y que el zoom después de Play mantiene el mismo reproductor. Pasaron 18 pruebas. GitHub Pages publicó el commit `7f92fdf` en la ejecución `47646349922` y el módulo público coincide con el código probado.
 
+La versión local abre los gestos sin silenciarlos y espera la señal de reproducción de YouTube antes de ampliar. Chromium verificó con la API simulada el reproductor completo durante el arranque, el zoom con el vídeo en reproducción, la conservación de la barra oculta y la limpieza al cerrar. Pasaron las 18 pruebas y la compilación estática.
+
 ## Siguiente
 
-Confirmar en el iPhone tanto el inicio automático con la lupa como el audio al ampliar después de Play.
+Tras publicar, confirmar en Safari para iPhone si el gesto arranca con sonido desde la lupa o necesita un toque en el Play del vídeo.
