@@ -19,6 +19,7 @@ Incluye el archivo de imagen de la ficha y una alternativa para los navegadores 
 - [x] Entregar el archivo del artículo abierto a la hoja de compartir.
 - [x] Evitar que una ficha reciba la imagen de la que se acaba de cerrar.
 - [x] Descargar la imagen cuando el navegador carece de envío de archivos.
+- [x] Colocar el icono de compartir al extremo derecho de la fila de reproducción y búsqueda.
 
 ## Evidencia
 
@@ -27,6 +28,8 @@ Chromium verificó con respuestas simuladas el envío del archivo correcto, el d
 Las imágenes accesibles desde el origen de la PWA se comparten como archivo. Las muestras de cdn.fn-api.cc y cdn.source.gs no permiten leer el archivo desde Pages. Para ellas se ofrece abrir la imagen original.
 
 La revisión comprobó la compatibilidad con Safari y el alcance del bloqueo de los CDN. La preparación usa un temporizador con `AbortController` para funcionar también en versiones compatibles con la hoja de compartir que carecen de `AbortSignal.any()`. La ficha conserva como origen la imagen del artículo para evitar enviar la de un lote por error.
+
+Chromium comprobó en una ficha de ancho móvil que el icono queda a la derecha y debajo de la vista previa durante la reproducción principal y alternativa. Verificó también los tres iconos según la acción disponible. Pasaron las 18 pruebas y la compilación estática.
 
 ## Siguiente
 
